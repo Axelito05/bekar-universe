@@ -131,15 +131,6 @@ function zoomerVersPlanete(lien,ere,couleur){
  p.classList.add("sortie");
  setTimeout(()=>{location.hash=lien.getAttribute("href")},240);
 }
-function zoomerVersPlanete(lien,ere,couleur){
- const svg=svgPlanete(ere),c=couleur||"#5b8cff";
- const voile=document.getElementById("zoom-voile"),halo=voile.querySelector(".halo");
- voile.style.setProperty("--c",c);
- halo.style.backgroundImage=svg?`url("${svg}")`:"";
- if(lien){const r=lien.getBoundingClientRect();halo.style.transformOrigin=`${r.left+r.width/2}px ${r.top+r.height/2}px`}
- voile.classList.add("actif");
- setTimeout(()=>{location.hash=lien.getAttribute("href");setTimeout(()=>voile.classList.remove("actif"),420)},260);
-}
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
  const p=document.getElementById("page");p.classList.remove("sortie");p.replaceChildren();
