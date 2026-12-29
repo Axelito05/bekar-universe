@@ -84,6 +84,20 @@ body.planete-active #fond-univers .voile{opacity:1}
 .media-player{margin-top:auto;position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#070614;border:1px solid #ffffff1a}
 .media-player iframe,.media-player video{width:100%;height:100%;border:0;display:block}
 .media-tuile:has(iframe[src*="instagram.com"]) .media-player{aspect-ratio:9/14;max-height:420px}
+/* Couleurs de police spécifiques sur les tuiles médias des catégories */
+.media-tuile[data-era-cle="briques-rouges"],
+.media-tuile[data-era-cle="briques-rouges"] small,
+.media-tuile[data-era-cle="briques-rouges"] .liens-ext a{color:#fff}
+
+.media-tuile[data-era-cle="mirasierra"],
+.media-tuile[data-era-cle="mirasierra"] small,
+.media-tuile[data-era-cle="mirasierra"] .liens-ext a,
+.media-tuile[data-era-cle="plus-fort"],
+.media-tuile[data-era-cle="plus-fort"] small,
+.media-tuile[data-era-cle="plus-fort"] .liens-ext a{color:#000}
+
+/* Le titre principal reste toujours blanc, quelle que soit la tuile */
+.media-tuile strong{color:#fff}
 .media-poster{width:100%;height:100%;padding:0;border:0;background:transparent;color:var(--lait);cursor:pointer;position:relative;display:grid;place-items:center}
 .media-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
 .media-poster span{position:relative;z-index:1;padding:8px 14px;border-radius:999px;background:#0c0a1dcc;border:1px solid var(--or);font-weight:600;font-size:13px}
@@ -142,6 +156,7 @@ function themePlaneteEra(era){
  const couleur=idx>=0?COULEURS[idx%COULEURS.length]:"#5b8cff";
  return {
   constellation:false,
+  cle,
   fond:`${DECORS[cle]}, linear-gradient(135deg,color-mix(in srgb,${couleur} 25%,#120f2e),#120f2e 82%)`,
   svg:`${cle}.svg`,
   couleur
@@ -149,10 +164,11 @@ function themePlaneteEra(era){
 }
  
 function fiche(o,cat,afficherEra=false,themeEra=null){const d=el("div","",{class:"ligne"});
- if(themeEra){
+  if(themeEra){
   if(themeEra.constellation){
    d.classList.add("est-constellation");
   }else{
+   if(themeEra.cle)d.dataset.eraCle=themeEra.cle;
    d.style.setProperty("--fond-ere",themeEra.fond);
    if(themeEra.svg){
     const bg=el("span","",{class:"fond-ere-svg","aria-hidden":"true"});
