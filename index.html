@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bekar Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--nuit:#14123a;--voile:#211e55;--lait:#f2efff;--brume:#aaa5d6;--or:#ffc857}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) fixed;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
+h1,h2,h3{font-family:Unbounded,sans-serif;line-height:1.2}
+nav{position:sticky;top:0;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
+nav a{color:var(--brume);text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:20px}
+nav a[aria-current]{background:var(--voile);color:var(--lait)}
+main{max-width:760px;margin:auto;padding:16px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);background:var(--voile);color:var(--lait);font:inherit}
+.astre{display:flex;align-items:center;gap:20px;color:inherit;text-decoration:none;width:fit-content}
+.astre:nth-child(even){margin-left:auto;flex-direction:row-reverse}
+.boule{flex:none;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff8,transparent 30%),var(--c);box-shadow:0 0 40px var(--c),inset -18px -14px 30px #0008}
+.trajet{display:block;text-align:center;border-left:3px dotted var(--brume);width:fit-content;margin:8px auto;padding:28px 18px;color:var(--brume);text-decoration:none}
+.ligne{padding:12px 0;border-bottom:1px solid #ffffff22}
+.ligne small{display:block;color:var(--brume);white-space:pre-line}
+.ligne a{color:var(--or);margin-right:12px}
+a:focus-visible,input:focus-visible{outline:2px solid var(--or)}
+</style>
+</head>
+<body>
+<nav id="menu"></nav>
+<main id="page">Chargement de l’univers…</main>
+<script>
+// COLLE ICI les liens CSV publiés, entre les guillemets
+const LIENS={
+ Released:"",
+ Unreleased:"",
+ Tracklists:"",
+ Visuels:"",
+ Clips:"",
+ Interviews:"",
+ "Vidéos":"",
+ Certifications:""
+};
+const DEMO={Released:[
+ {era:"Avant Boréal",Nom:"Camo (prod Lucci)",Date:"14/01/2018",Type:"single","Lien Genius":"https://genius.com/Bekar-camo-lyrics"},
+ {era:"Avant Boréal",Nom:"22.03 (prod Lucci)",Date:"22/02/2019",Type:"single","Lien Genius":"https://genius.com/Bekar-2203-lyrics"}],
+Tracklists:[{era:"Boréal",Nom:"Boréal",Date:"22 mars 2019"},{era:"Briques rouges",Nom:"Briques rouges",Date:"25 septembre 2020"}]};
+
+const PAGES={galaxie:["Galaxie"],sons:["Sons","Released","Unreleased"],clips:["Clips","Clips"],visuels:["Visuels","Visuels"],medias:["Interviews et vidéos","Interviews","Vidéos"],certifs:["Certifications","Certifications"],recherche:["Recherche",...Object.keys(LIENS)]};
+const COULEURS=["#5b8cff","#d9573f","#3fbf9f","#b46cf0","#e8a33d","#e0609a"];
+let data={},eres=[],demo=false,erreurs=[];
+
+function lireCSV(t){const r=[[""]];let q=false;
+ for(let i=0;i<t.length;i++){const c=t[i],l=r[r.length-1];
+  if(q){if(c=='"'){if(t[i+1]=='"'){l[l.length-1]+='"';i++}else q=false}else l[l.length-1]+=c}
+  else if(c=='"')q=true;else if(c==',')l.push("");else if(c=='\n')r.push([""]);else if(c!='\r')l[l.length-1]+=c}
+ return r}
+
+function lignes(nom,csv){const [tete,...corps]=lireCSV(csv);
+ const cles=tete.map(k=>k.split(/[\n(]/)[0].trim());let ere="";
+ return corps.map(l=>{const o={};cles.forEach((k,i)=>k&&(o[k]=(l[i]||"").trim()));
+  const titre=o.Nom||o.Name||o["Nom vidéo"]||o.Titre;
+  const a=(l[0]||"").trim();
+  if(cles[0]=="Era"){
+   // Ligne qui annonce une ère (avec compteurs)
+   if(/album track|snippet|freestyle/i.test(a)&&a.includes("\n")){ere=titre;return null}
+   if(a)ere=a;o.era=ere;
+   if(nom=="Tracklists"){if(!o.Date)return null;o.era=titre}
+  }
+  return titre?o:null}).filter(Boolean)}
+
+const el=(tag,texte,attr={})=>{const e=document.createElement(tag);if(texte)e.textContent=texte;for(const k in attr)e.setAttribute(k,attr[k]);return e};
+
+function fiche(o,cat){const d=el("div","",{class:"ligne"});
+ d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
+ const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
+ d.append(el("small",[cat,o.era,...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
+ Object.entries(o).forEach(([k,v])=>/^https?:\/\//.test(v)&&d.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
+ return d}
+
+function liste(zone,cats,filtre){let n=0;
+ cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c));n++}));
+ if(!n)zone.append(el("p","Rien à afficher ici pour le moment."))}
+
+function afficher(){
+ const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
+ const p=document.getElementById("page");p.replaceChildren();
+ document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+vue?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+ if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
+ if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
+ if(vue=="galaxie"){p.append(el("h1","Bekar Universe"));let i=0;
+  eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e);
+   if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
+   else{const a=el("a","",{class:"astre",href});a.append(el("span","",{class:"boule",style:"--c:"+COULEURS[i++%COULEURS.length]}),el("h2",e));p.append(a)}})}
+ else if(vue=="ere"){p.append(el("h1",arg));liste(p,Object.keys(LIENS),o=>o.era==arg)}
+ else if(vue=="recherche"){p.append(el("h1","Recherche"));
+  const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
+  champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
+  p.append(champ,res)}
+ else{const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)}
+ scrollTo(0,0)}
+
+async function demarrer(){
+ for(const [id,[t]] of Object.entries(PAGES))document.getElementById("menu").append(el("a",t,{href:"#"+id}));
+ const branches=Object.entries(LIENS).filter(([,u])=>u);
+ demo=!branches.length;
+ if(demo)data=DEMO;
+ await Promise.all(branches.map(async([nom,url])=>{try{const r=await fetch(url);if(!r.ok)throw 0;data[nom]=lignes(nom,await r.text())}catch{erreurs.push(nom)}}));
+ // Ordre des ères : celui de l'onglet Released
+ eres=[...new Set([...(data.Released||[]),...(data.Tracklists||[])].map(o=>o.era).filter(Boolean))];
+ addEventListener("hashchange",afficher);afficher()}
+demarrer();
+</script>
+</body>
+</html>
