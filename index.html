@@ -8,7 +8,7 @@
 <style>
 :root{--nuit:#14123a;--voile:#211e55;--lait:#f2efff;--brume:#aaa5d6;--or:#ffc857}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) fixed;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) ;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
 h1,h2,h3{font-family:Unbounded,sans-serif;line-height:1.2}
 nav{position:sticky;top:0;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
 nav a{color:var(--brume);text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:20px}
@@ -39,6 +39,17 @@ body.planete-active{background:linear-gradient(180deg,color-mix(in srgb,var(--c,
 .zone-btn:hover{transform:translateY(-2px);border-color:var(--or)}
 .zone-btn[aria-expanded="true"]{background:var(--or);color:#14123a;border-color:var(--or)}
 .zone-contenu{border-radius:16px;padding:16px 18px;background:#0d0b24cc;border:1px solid #ffffff22;backdrop-filter:blur(8px)}
+#fond-univers{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#0c0a1d}
+#fond-univers .couche{position:absolute;inset:-14%;transition:opacity .95s cubic-bezier(.22,1,.36,1),transform 1.15s cubic-bezier(.22,1,.36,1)}
+#fond-univers .galaxie{opacity:1;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 58%)}
+#fond-univers .planete{opacity:0;transform:scale(1.14);background-position:center;background-repeat:no-repeat;background-size:cover;filter:blur(24px) saturate(1.25) brightness(.75)}
+#fond-univers .planete.actif{opacity:.95;transform:scale(1)}
+#fond-univers .voile{inset:0;opacity:0;background:radial-gradient(circle at 50% 18%,rgba(10,9,26,.15) 0%,rgba(10,9,26,.65) 68%,rgba(10,9,26,.9) 100%)}
+body.planete-active #fond-univers .galaxie{opacity:.2}
+body.planete-active #fond-univers .voile{opacity:1}
+nav,#page{position:relative;z-index:1}
+#page{transition:opacity .3s ease,transform .4s cubic-bezier(.22,1,.36,1)}
+#page.sortie{opacity:0;transform:scale(.985)}
 </style>
 </head>
 <body>
@@ -112,22 +123,54 @@ function zoomerVersPlanete(lien,ere,couleur){
  voile.classList.add("actif");
  setTimeout(()=>{location.hash=lien.getAttribute("href");setTimeout(()=>voile.classList.remove("actif"),420)},260);
 }
+ const DECORS={
+ "heure-bleue":"radial-gradient(circle at 50% 15%,#6b5b7b 0%,#2b3a5c 52%,#0d1021 100%)",
+ "alba":"radial-gradient(circle at 50% 20%,#8c6a4a 0%,#184e5e 58%,#0c171d 100%)",
+ "boreal":"radial-gradient(circle at 50% 15%,#b84b7a 0%,#165b8c 52%,#09111d 100%)",
+ "briques-rouges":"radial-gradient(circle at 50% 10%,#78b5ab 0%,#9e4747 55%,#1c0d12 100%)",
+ "mirasierra":"radial-gradient(circle at 50% 20%,#dfd5c5 0%,#8f6842 58%,#1b130c 100%)",
+ "mira":"radial-gradient(circle at 50% 15%,#39527a 0%,#141d33 58%,#070912 100%)",
+ "orage":"radial-gradient(circle at 50% 15%,#2b4c7e 0%,#101b30 58%,#060911 100%)",
+ "plus-fort":"radial-gradient(circle at 50% 20%,#c98a18 0%,#6e4309 58%,#140c03 100%)"
+};
+
+function assurerFond(){
+ let f=document.getElementById("fond-univers");
+ if(f)return f;
+ f=el("div","",{id:"fond-univers","aria-hidden":"true"});
+ f.append(el("div","",{class:"couche galaxie"}),el("div","",{class:"couche planete"}),el("div","",{class:"couche voile"}));
+ document.body.prepend(f);
+ return f;
+}
+
+function appliquerDecor(ere){
+ const f=assurerFond();
+ const couche=f.querySelector(".planete");
+ const match=PLANETES.find(([r])=>r.test(ere||""));
+ const cle=match?match[1]:null;
+ document.body.classList.toggle("planete-active",Boolean(cle));
+ if(!cle){couche.classList.remove("actif");return}
+ const grad=DECORS[cle]||"radial-gradient(circle at 50% 20%,#2d2873,#14123a 75%)";
+ couche.style.backgroundImage=`${grad}, url("${cle}.svg")`;
+ couche.style.backgroundSize="cover, 135vmax";
+ couche.style.backgroundPosition="center, center";
+ couche.style.backgroundRepeat="no-repeat, no-repeat";
+ requestAnimationFrame(()=>couche.classList.add("actif"));
+}
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
- const p=document.getElementById("page");p.replaceChildren();
+ const p=document.getElementById("page");p.classList.remove("sortie");p.replaceChildren();
  document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+vue?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
  if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
- if(vue=="galaxie"){
-  appliquerAmbiance(null);
-  p.append(el("h1","Bekar Universe"));let i=0;
-  eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e),c=COULEURS[i++%COULEURS.length];
+ if(vue=="galaxie"){appliquerDecor(null);p.append(el("h1","Bekar Universe"));let i=0;
+  eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e);
    if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
-   else{const a=el("a","",{class:"astre",href,style:"--c:"+c});const svg=svgPlanete(e);
+   else{const a=el("a","",{class:"astre",href});const img=PLANETES.find(([m])=>m.test(e));a.append(img?el("img","",{src:img[1]+".svg",alt:"",width:150,height:150}):el("span","",{class:"boule",style:"--c:"+COULEURS[i++%COULEURS.length]}),el("h2",e));a.onclick=ev=>{ev.preventDefault();appliquerDecor(e);p.classList.add("sortie");setTimeout(()=>{location.hash=href},240)};p.append(a)}})}
     a.append(svg?el("img","",{src:svg,alt:"",width:150,height:150}):el("span","",{class:"boule"}),el("h2",e));
     a.onclick=ev=>{ev.preventDefault();zoomerVersPlanete(a,e,c)};
     p.append(a)}})
- }else if(vue=="ere"){
+ }else if(vue=="ere"){appliquerDecor(arg);p.append(el("h1",arg));liste(p,Object.keys(LIENS),o=>o.era==arg)}
   const idx=Math.max(0,eres.indexOf(arg)),c=COULEURS[idx%COULEURS.length],svg=svgPlanete(arg);
   appliquerAmbiance(arg,c);
   const retour=el("button","← Retour à la galaxie",{type:"button",class:"retour-galaxie"});
