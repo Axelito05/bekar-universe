@@ -109,15 +109,15 @@ function lignes(nom,csv){const [tete,...corps]=lireCSV(csv);
 
 const el=(tag,texte,attr={})=>{const e=document.createElement(tag);if(texte)e.textContent=texte;for(const k in attr)e.setAttribute(k,attr[k]);return e};
 
-function fiche(o,cat){const d=el("div","",{class:"ligne"});
+function fiche(o,cat,afficherEra=false){const d=el("div","",{class:"ligne"});
  d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
  const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
- d.append(el("small",[cat,o.era,...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
+ d.append(el("small",[afficherEra?o.era:"",...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
  Object.entries(o).forEach(([k,v])=>/^https?:\/\//.test(v)&&d.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
  return d}
 
-function liste(zone,cats,filtre){let n=0;
- cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c));n++}));
+function liste(zone,cats,filtre,afficherEra=false){let n=0;
+ cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c,afficherEra));n++}));
  if(!n)zone.append(el("p","Rien à afficher ici pour le moment."))}
 const CATS_MEDIA=new Set(["Interviews","Vidéos","Clips"]);
 
@@ -171,11 +171,11 @@ function estTikTok(o){
  return Object.values(o).some(v=>typeof v==="string"&&/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
 }
  
-function tuileMedia(o,cat){
+function tuileMedia(o,cat,afficherEra=false){
  const d=el("article","",{class:"media-tuile"});
  d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
  const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
- d.append(el("small",[cat,o.era,...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
+ d.append(el("small",[afficherEra?o.era:"",...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
  const urls=Object.entries(o).filter(([,v])=>/^https?:\/\//.test(v)&&!/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
  if(urls.length){
   const liens=el("div","",{class:"liens-ext"});
@@ -187,10 +187,10 @@ function tuileMedia(o,cat){
  return d;
 }
 
-function listeMedias(zone,cats,filtre){
+function listeMedias(zone,cats,filtre,afficherEra=false){
  const grid=el("div","",{class:"medias-grid"});
  let n=0;
- cats.forEach(c=>(data[c]||[]).filter(o=>!estTikTok(o)&&filtre(o)).forEach(o=>{grid.append(tuileMedia(o,c));n++}));
+ cats.forEach(c=>(data[c]||[]).filter(o=>!estTikTok(o)&&filtre(o)).forEach(o=>{grid.append(tuileMedia(o,c,afficherEra));n++}));
  if(!n){zone.append(el("p","Rien à afficher ici pour le moment."));return}
  zone.append(grid);
 }
@@ -199,15 +199,15 @@ function aMediaEmbed(o){
  return Object.values(o).some(v=>typeof v==="string"&&/^https?:\/\//.test(v)&&parseMediaUrl(v));
 }
 
-function rendreAlbumsOuListe(zone,cats,filtre){
+function rendreAlbumsOuListe(zone,cats,filtre,afficherEra=false){
  const items=cats.flatMap(c=>(data[c]||[]).filter(filtre).map(o=>({o,c})));
  if(!items.length){zone.append(el("p","Rien à afficher ici pour le moment."));return}
  if(items.some(({o})=>aMediaEmbed(o))){
   const grid=el("div","",{class:"medias-grid"});
-  items.forEach(({o,c})=>grid.append(tuileMedia(o,c)));
+  items.forEach(({o,c})=>grid.append(tuileMedia(o,c,afficherEra)));
   zone.append(grid);
  }else{
-  liste(zone,cats,filtre);
+  liste(zone,cats,filtre,afficherEra);
  }
 }
  
@@ -298,7 +298,7 @@ function zoomerVersPlanete(lien,ere,couleur){
    zone.replaceChildren();
    const cats=[...(fInt.inp.checked?["Interviews"]:[]),...(fVid.inp.checked?["Vidéos"]:[])];
    if(!cats.length){zone.append(el("p","Coche au moins une catégorie."));return}
-   listeMedias(zone,cats,()=>true);
+   listeMedias(zone,cats,()=>true,true);
   };
   fInt.inp.onchange=maj;fVid.inp.onchange=maj;
   p.append(bar,zone);maj();
@@ -306,16 +306,16 @@ function zoomerVersPlanete(lien,ere,couleur){
   appliquerAmbiance(null);
   p.append(el("h1","Clips"));
   const zone=el("div");
-  listeMedias(zone,["Clips"],()=>true);
+  listeMedias(zone,["Clips"],()=>true,true);
   p.append(zone);
  }else{
   appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));
   if(vue=="sons"){
    const zone=el("div");
-   rendreAlbumsOuListe(zone,cats,()=>true);
+   rendreAlbumsOuListe(zone,cats,()=>true,true);
    p.append(zone);
   }else{
-   liste(p,cats,()=>true);
+   liste(p,cats,()=>true,true);
   }
  }
  scrollTo(0,0)}
