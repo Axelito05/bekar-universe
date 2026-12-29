@@ -37,13 +37,9 @@ const LIENS={
  Visuels:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=298254309&single=true&output=csv",
  Clips:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=2080141209&single=true&output=csv",
  Interviews:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=812899258&single=true&output=csv",
- "Vidéos":"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=1840174154&single=true&output=csv",
+ Vidéos:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=1840174154&single=true&output=csv",
  Certifications:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=1352889998&single=true&output=csv"
 };
-const DEMO={Released:[
- {era:"Avant Boréal",Nom:"Camo (prod Lucci)",Date:"14/01/2018",Type:"single","Lien Genius":"https://genius.com/Bekar-camo-lyrics"},
- {era:"Avant Boréal",Nom:"22.03 (prod Lucci)",Date:"22/02/2019",Type:"single","Lien Genius":"https://genius.com/Bekar-2203-lyrics"}],
-Tracklists:[{era:"Boréal",Nom:"Boréal",Date:"22 mars 2019"},{era:"Briques rouges",Nom:"Briques rouges",Date:"25 septembre 2020"}]};
 
 const PAGES={galaxie:["Galaxie"],sons:["Sons","Released","Unreleased"],clips:["Clips","Clips"],visuels:["Visuels","Visuels"],medias:["Interviews et vidéos","Interviews","Vidéos"],certifs:["Certifications","Certifications"],recherche:["Recherche",...Object.keys(LIENS)]};
 const COULEURS=["#5b8cff","#d9573f","#3fbf9f","#b46cf0","#e8a33d","#e0609a"];
@@ -106,10 +102,10 @@ async function demarrer(){
  if(demo)data=DEMO;
  await Promise.all(branches.map(async([nom,url])=>{try{const r=await fetch(url);if(!r.ok)throw 0;data[nom]=lignes(nom,await r.text())}catch{erreurs.push(nom)}}));
   // La tracklist non identifiée rejoint l'ère Après Plus Fort Que l'Orage
- const orage=(data.Released||[]).map(o=>o.era).find(e=>/après.*orage/i.test(e));
- if(orage)(data.Tracklists||[]).forEach(o=>{if(/identifi|inconnu/i.test(o.Nom))o.era=orage});
- // Ordre des ères : celui de l'onglet Released
- eres=[...new Set([...(data.Released||[]),...(data.Tracklists||[])].map(o=>o.era).filter(Boolean))];
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
+ const orage=(data.Released||[]).map(o=>o.era).find(e=>/apres.*orage/.test(norm(e)))||"Après Plus Fort Que l'Orage";
+ (data.Tracklists||[]).forEach(o=>{if(/^(\?|tracklist\s*\?|identifi|inconnu)/i.test((o.Nom||"").trim())||norm(o.era)==="?")o.era=orage});
+ eres=[...new Set([...(data.Released||[]),...(data.Tracklists||[])].map(o=>(o.era||"").trim()).filter(e=>e&&!/^(\?|non identifi|inconn)/i.test(e)))];
  addEventListener("hashchange",afficher);afficher()}
 demarrer();
 </script>
