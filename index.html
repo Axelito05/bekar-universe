@@ -61,6 +61,8 @@ body.planete-active #fond-univers .voile{opacity:1}
 .media-tuile .liens-ext a{color:var(--or)}
 .media-player{margin-top:auto;position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#070614;border:1px solid #ffffff1a}
 .media-player iframe,.media-player video{width:100%;height:100%;border:0;display:block}
+.media-tuile:has(iframe[src*="tiktok.com"]) .media-player,
+.media-tuile:has(iframe[src*="instagram.com"]) .media-player{aspect-ratio:9/14;max-height:420px}
 .media-poster{width:100%;height:100%;padding:0;border:0;background:transparent;color:var(--lait);cursor:pointer;position:relative;display:grid;place-items:center}
 .media-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
 .media-poster span{position:relative;z-index:1;padding:8px 14px;border-radius:999px;background:#0c0a1dcc;border:1px solid var(--or);font-weight:600;font-size:13px}
@@ -131,6 +133,16 @@ function parseMediaUrl(url){
    return id?{type:"yt",id,poster:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`,embed:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}:null;
   }
   if(h.endsWith("vimeo.com")){const id=u.pathname.split("/").filter(Boolean).pop();return id&&/^\d+$/.test(id)?{type:"vimeo",id,poster:null,embed:`https://player.vimeo.com/video/${id}?autoplay=1`}:null}
+  if(h.endsWith("tiktok.com")){
+   const m=u.pathname.match(/\/(?:@[^/]+\/video|photo|v|embed\/v2)\/(\d+)/);
+   return m?{type:"tiktok",id:m[1],poster:null,embed:`https://www.tiktok.com/player/v1/${m[1]}`}:null;
+  }
+  if(h==="instagram.com"||h.endsWith(".instagram.com")){
+   const m=u.pathname.match(/\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/);
+   if(!m)return null;
+   const kind=m[1]==="reels"?"reel":m[1];
+   return{type:"ig",id:m[2],poster:null,embed:`https://www.instagram.com/${kind}/${m[2]}/embed/captioned/`};
+  }
   if(/\.(mp4|webm|ogg)(\?|$)/i.test(u.pathname))return{type:"file",src:url};
  }catch{}
  return null;
@@ -150,11 +162,12 @@ function creerPlayer(url){
   box.append(v);
   return box;
  }
- const btn=el("button","",{type:"button",class:"media-poster","aria-label":"Lire la vidéo"});
+ const label=info.type==="tiktok"?"▶ Lire TikTok":info.type==="ig"?"▶ Lire Instagram":"▶ Lire";
+ const btn=el("button","",{type:"button",class:"media-poster","aria-label":label});
  if(info.poster)btn.append(el("img","",{src:info.poster,alt:"",loading:"lazy"}));
- btn.append(el("span","▶ Lire"));
+ btn.append(el("span",label));
  btn.onclick=()=>{
-  const ifr=el("iframe","",{src:info.embed,allow:"autoplay; encrypted-media; picture-in-picture",allowfullscreen:""});
+  const ifr=el("iframe","",{src:info.embed,allow:"autoplay; encrypted-media; picture-in-picture; fullscreen",allowfullscreen:"",scrolling:"no"});
   box.replaceChildren(ifr);
  };
  box.append(btn);
