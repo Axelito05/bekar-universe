@@ -8,34 +8,12 @@
 <style>
 :root{--nuit:#14123a;--voile:#211e55;--lait:#f2efff;--brume:#aaa5d6;--or:#ffc857}
 *{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) fixed;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
 body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) ;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
 h1,h2,h3{font-family:Unbounded,sans-serif;line-height:1.2}
 nav{position:sticky;top:0;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
 nav a{color:var(--brume);text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:20px}
-nav a[aria-current]{background:var(--voile);color:var(--lait)}
-main{max-width:760px;margin:auto;padding:16px}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);background:var(--voile);color:var(--lait);font:inherit}
-.astre{display:flex;align-items:center;gap:20px;color:inherit;text-decoration:none;width:fit-content;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
-.astre:nth-child(even){margin-left:auto;flex-direction:row-reverse}
-.boule{flex:none;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff8,transparent 30%),var(--c);box-shadow:0 0 40px var(--c),inset -18px -14px 30px #0008}
-.trajet{display:block;text-align:center;border-left:3px dotted var(--brume);width:fit-content;margin:8px auto;padding:28px 18px;color:var(--brume);text-decoration:none}
-.ligne{padding:12px 0;border-bottom:1px solid #ffffff22}
-.ligne small{display:block;color:var(--brume);white-space:pre-line}
-.ligne a{color:var(--or);margin-right:12px}
-a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--or)}
-/* Voile de zoom immersif sur la planète cliquée */
-#zoom-voile{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;display:grid;place-items:center;background:radial-gradient(circle at center,var(--c,var(--voile)) 0%,var(--nuit) 78%);transition:opacity .45s ease}
-#zoom-voile.actif{opacity:1}
-#zoom-voile .halo{width:160px;height:160px;border-radius:50%;background-size:cover;background-position:center;transform:scale(1);transition:transform .65s cubic-bezier(.22,1,.36,1),opacity .45s ease;box-shadow:0 0 90px var(--c,var(--or))}
-#zoom-voile.actif .halo{transform:scale(14);opacity:.28}
-/* Ambiance de fond d'une planète */
-body.planete-active{background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--voile)) 32%,#0b0920 68%),#0b0920 85%) fixed}
-.planete-hero{position:relative;overflow:hidden;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
-.planete-hero .decorsvg{position:absolute;right:-40px;top:-40px;width:240px;height:240px;opacity:.22;pointer-events:none;filter:blur(1px)}
-.retour-galaxie{display:inline-flex;align-items:center;gap:8px;background:var(--voile);color:var(--lait);border:1px solid #ffffff30;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;margin-bottom:14px}
-/* Zones par catégorie */
-.zones-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 20px}
-.zone-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid #ffffff26;background:color-mix(in srgb,var(--c,var(--voile)) 22%,#14123a);color:var(--lait);font:600 14px/1.2 Figtree,sans-serif;cursor:pointer;text-align:left;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+@@ -39,95 +39,138 @@
 .zone-btn:hover{transform:translateY(-2px);border-color:var(--or)}
 .zone-btn[aria-expanded="true"]{background:var(--or);color:#14123a;border-color:var(--or)}
 .zone-contenu{border-radius:16px;padding:16px 18px;background:#0d0b24cc;border:1px solid #ffffff22;backdrop-filter:blur(8px)}
@@ -159,57 +137,25 @@ function appliquerDecor(ere){
 }
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
+ const p=document.getElementById("page");p.replaceChildren();
  const p=document.getElementById("page");p.classList.remove("sortie");p.replaceChildren();
  document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+vue?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
  if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
+ if(vue=="galaxie"){
+  appliquerAmbiance(null);
+  p.append(el("h1","Bekar Universe"));let i=0;
+  eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e),c=COULEURS[i++%COULEURS.length];
  if(vue=="galaxie"){appliquerDecor(null);p.append(el("h1","Bekar Universe"));let i=0;
   eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e);
    if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
+   else{const a=el("a","",{class:"astre",href,style:"--c:"+c});const svg=svgPlanete(e);
    else{const a=el("a","",{class:"astre",href});const img=PLANETES.find(([m])=>m.test(e));a.append(img?el("img","",{src:img[1]+".svg",alt:"",width:150,height:150}):el("span","",{class:"boule",style:"--c:"+COULEURS[i++%COULEURS.length]}),el("h2",e));a.onclick=ev=>{ev.preventDefault();appliquerDecor(e);p.classList.add("sortie");setTimeout(()=>{location.hash=href},240)};p.append(a)}})}
     a.append(svg?el("img","",{src:svg,alt:"",width:150,height:150}):el("span","",{class:"boule"}),el("h2",e));
     a.onclick=ev=>{ev.preventDefault();zoomerVersPlanete(a,e,c)};
     p.append(a)}})
+ }else if(vue=="ere"){
  }else if(vue=="ere"){appliquerDecor(arg);p.append(el("h1",arg));liste(p,Object.keys(LIENS),o=>o.era==arg)}
   const idx=Math.max(0,eres.indexOf(arg)),c=COULEURS[idx%COULEURS.length],svg=svgPlanete(arg);
   appliquerAmbiance(arg,c);
   const retour=el("button","← Retour à la galaxie",{type:"button",class:"retour-galaxie"});
-  retour.onclick=()=>{location.hash="#galaxie"};
-  const hero=el("section","",{class:"planete-hero",style:"--c:"+c});
-  if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
-  hero.append(el("div","",[el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère.")].reduce((frag,n)=>(frag.append(n),frag),document.createDocumentFragment())));
-  p.append(retour,hero);
-  const cats=Object.keys(LIENS).filter(cat=>(data[cat]||[]).some(o=>(o.era||"").trim()==(arg||"").trim()));
-  if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
-  const zones=el("div","",{class:"zones-grid"}),contenu=el("div","",{class:"zone-contenu"});
-  let active=cats[0];
-  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();liste(contenu,[cat],o=>(o.era||"").trim()==(arg||"").trim())};
-  cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
-   const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
-   btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
-  p.append(zones,contenu);rendreZone(active);
- }else if(vue=="recherche"){appliquerDecor(null);p.append(el("h1","Recherche"));{
-  appliquerAmbiance(null);p.append(el("h1","Recherche"));
-  const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
-  champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
-  p.append(champ,res)
- }else{appliquerDecor(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)}
- }
- scrollTo(0,0)}
-
-async function demarrer(){
- for(const [id,[t]] of Object.entries(PAGES))document.getElementById("menu").append(el("a",t,{href:"#"+id}));
- const branches=Object.entries(LIENS).filter(([,u])=>u);
- demo=!branches.length;
- if(demo)data=DEMO;
- await Promise.all(branches.map(async([nom,url])=>{try{const r=await fetch(url);if(!r.ok)throw 0;data[nom]=lignes(nom,await r.text())}catch{erreurs.push(nom)}}));
-  // La tracklist non identifiée rejoint l'ère Après Plus Fort Que l'Orage
-const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
- const orage=(data.Released||[]).map(o=>o.era).find(e=>/apres.*orage/.test(norm(e)))||"Après Plus Fort Que l'Orage";
- (data.Tracklists||[]).forEach(o=>{if(/^(\?|tracklist\s*\?|identifi|inconnu)/i.test((o.Nom||"").trim())||norm(o.era)==="?")o.era=orage});
- eres=[...new Set([...(data.Released||[]),...(data.Tracklists||[])].map(o=>(o.era||"").trim()).filter(e=>e&&!/^(\?|non identifi|inconn)/i.test(e)))];
- addEventListener("hashchange",afficher);afficher()}
-demarrer();
-</script>
-</body>
-</html>
