@@ -80,7 +80,7 @@ function fiche(o,cat){const d=el("div","",{class:"ligne"});
 function liste(zone,cats,filtre){let n=0;
  cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c));n++}));
  if(!n)zone.append(el("p","Rien à afficher ici pour le moment."))}
-
+const PLANETES=[[/heure bleue/i,"heure-bleue"],[/alba/i,"alba"],[/bor[ée]al/i,"boreal"],[/briques/i,"briques-rouges"],[/mirasierra/i,"mirasierra"],[/mira/i,"mira"],[/orage/i,"orage"],[/plus fort/i,"plus-fort"]];
 function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
  const p=document.getElementById("page");p.replaceChildren();
@@ -90,7 +90,7 @@ function afficher(){
  if(vue=="galaxie"){p.append(el("h1","Bekar Universe"));let i=0;
   eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e);
    if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
-   else{const a=el("a","",{class:"astre",href});a.append(el("span","",{class:"boule",style:"--c:"+COULEURS[i++%COULEURS.length]}),el("h2",e));p.append(a)}})}
+   else{const a=el("a","",{class:"astre",href});const img=PLANETES.find(([m])=>m.test(e));a.append(img?el("img","",{src:img[1]+".svg",alt:"",width:150,height:150}):el("span","",{class:"boule",style:"--c:"+COULEURS[i++%COULEURS.length]}),el("h2",e));p.append(a)}})}
  else if(vue=="ere"){p.append(el("h1",arg));liste(p,Object.keys(LIENS),o=>o.era==arg)}
  else if(vue=="recherche"){p.append(el("h1","Recherche"));
   const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
