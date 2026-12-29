@@ -34,8 +34,11 @@ body.planete-active #fond-univers .galaxie{opacity:.2}
 body.planete-active #fond-univers .voile{opacity:1}
 #page{transition:opacity .3s ease,transform .4s cubic-bezier(.22,1,.36,1)}
 #page.sortie{opacity:0;transform:scale(.985)}
-.planete-hero{position:relative;overflow:hidden;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
-.planete-hero .decorsvg{position:absolute;right:-40px;top:-40px;width:240px;height:240px;opacity:.22;pointer-events:none;filter:blur(1px)}
+.planete-hero{position:relative;overflow:hidden;min-height:140px;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
+.planete-hero .planete-titre{position:relative;z-index:1;max-width:calc(100% - 170px)}
+.planete-hero .planete-titre h1{margin:0}
+.planete-hero .planete-titre p{margin:6px 0 0;color:var(--brume)}
+.planete-hero .decorsvg{position:absolute;right:-28px;bottom:-36px;top:auto;width:220px;height:220px;opacity:.26;pointer-events:none;filter:blur(.8px);z-index:0}
 .retour-galaxie{display:inline-flex;align-items:center;gap:8px;background:var(--voile);color:var(--lait);border:1px solid #ffffff30;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;margin-bottom:14px}
 /* Zones par catégorie */
 .zones-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 20px}
@@ -152,8 +155,10 @@ function zoomerVersPlanete(lien,ere,couleur){
   const retour=el("button","← Retour à la galaxie",{type:"button",class:"retour-galaxie"});
   retour.onclick=()=>{location.hash="#galaxie"};
   const hero=el("section","",{class:"planete-hero",style:"--c:"+c});
+  const titreBox=el("div","",{class:"planete-titre"});
+  titreBox.append(el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère."));
+  hero.append(titreBox);
   if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
-  hero.append(el("div","",[el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère.")].reduce((frag,n)=>(frag.append(n),frag),document.createDocumentFragment())));
   p.append(retour,hero);
   const cats=Object.keys(LIENS).filter(cat=>(data[cat]||[]).some(o=>(o.era||"").trim()==(arg||"").trim()));
   if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
