@@ -158,8 +158,7 @@ function zoomerVersPlanete(lien,ere,couleur){
   retour.onclick=()=>{location.hash="#galaxie"};
   const hero=el("section","",{class:"planete-hero",style:"--c:"+c});
   const titreBox=el("div","",{class:"planete-titre"});
-  titreBox.append(el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère."));
-  titreBox.append(el("h1",arg);
+  titreBox.append(el("h1",arg));
   hero.append(titreBox);
   if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
   hero.append(el("div","",[el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère.")].reduce((frag,n)=>(frag.append(n),frag),document.createDocumentFragment())));
