@@ -188,13 +188,12 @@ function appliquerDecor(ere){
    const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
    btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
   p.append(zones,contenu);rendreZone(active);
- }else if(vue=="recherche"){
+ }else if(vue=="recherche"){appliquerDecor(null);p.append(el("h1","Recherche"));{
   appliquerAmbiance(null);p.append(el("h1","Recherche"));
   const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
   champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
   p.append(champ,res)
- }else{
-  appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)
+ }else{appliquerDecor(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)}
  }
  scrollTo(0,0)}
 
