@@ -266,7 +266,6 @@ function tuileMedia(o,cat,afficherEra=false,themeEra=null){
    d.style.setProperty("--c-era",themeEra.couleur||"var(--voile)");
   }
  }
- }
  d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
  const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
  d.append(el("small",[afficherEra?o.era:"",...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
