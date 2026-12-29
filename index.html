@@ -105,6 +105,9 @@ async function demarrer(){
  demo=!branches.length;
  if(demo)data=DEMO;
  await Promise.all(branches.map(async([nom,url])=>{try{const r=await fetch(url);if(!r.ok)throw 0;data[nom]=lignes(nom,await r.text())}catch{erreurs.push(nom)}}));
+  // La tracklist non identifiée rejoint l'ère Après Plus Fort Que l'Orage
+ const orage=(data.Released||[]).map(o=>o.era).find(e=>/après.*orage/i.test(e));
+ if(orage)(data.Tracklists||[]).forEach(o=>{if(/identifi|inconnu/i.test(o.Nom))o.era=orage});
  // Ordre des ères : celui de l'onglet Released
  eres=[...new Set([...(data.Released||[]),...(data.Tracklists||[])].map(o=>o.era).filter(Boolean))];
  addEventListener("hashchange",afficher);afficher()}
