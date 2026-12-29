@@ -129,41 +129,44 @@ function zoomerVersPlanete(lien,ere,couleur){
  if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
  if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
  if(vue=="galaxie"){
-  appliquerAmbiance(null);
-  p.append(el("h1","Bekar Universe"));let i=0;
-  eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e),c=COULEURS[i++%COULEURS.length];
-   if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
-   else{const a=el("a","",{class:"astre",href,style:"--c:"+c});const img=PLANETES.find(([m])=>m.test(e));
-    a.append(img?el("img","",{src:img[1]+".svg",alt:"",width:150,height:150}):el("span","",{class:"boule"}),el("h2",e));
-    a.onclick=ev=>{ev.preventDefault();zoomerVersPlanete(a,e,c)};
-    p.append(a)}})
- }else if(vue=="ere"){
-  const idx=Math.max(0,eres.indexOf(arg)),c=COULEURS[idx%COULEURS.length],svg=svgPlanete(arg);
-  appliquerAmbiance(arg,c);
-  const retour=el("button","← Retour à la galaxie",{type:"button",class:"retour-galaxie"});
-  retour.onclick=()=>{location.hash="#galaxie"};
-  const hero=el("section","",{class:"planete-hero",style:"--c:"+c});
-  if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
-  const box=el("div");box.append(el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère."));hero.append(box);
-  p.append(retour,hero);
-  const cats=Object.keys(LIENS).filter(cat=>(data[cat]||[]).some(o=>(o.era||"").trim()==(arg||"").trim()));
-  if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
-  const zones=el("div","",{class:"zones-grid"}),contenu=el("div","",{class:"zone-contenu"});
-  let active=cats[0];
-  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();liste(contenu,[cat],o=>(o.era||"").trim()==(arg||"").trim())};
-  cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
-   const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
-   btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
-  p.append(zones,contenu);rendreZone(active);
- }else if(vue=="recherche"){
-  appliquerAmbiance(null);p.append(el("h1","Recherche"));
-  const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
-  champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
-  p.append(champ,res)
+  const DECORS_PLANETES={
+ "heure-bleue":{fond:"radial-gradient(circle at 50% 15%,#6b5b7b 0%,#2b3a5c 48%,#0d1021 100%)",accent:"#8fa8e8"},
+ "alba":{fond:"radial-gradient(circle at 50% 20%,#8c6a4a 0%,#184e5e 55%,#0c171d 100%)",accent:"#d99b66"},
+ "boreal":{fond:"radial-gradient(circle at 50% 15%,#b84b7a 0%,#165b8c 48%,#09111d 100%)",accent:"#e8a33d"},
+ "briques-rouges":{fond:"radial-gradient(circle at 50% 10%,#78b5ab 0%,#9e4747 52%,#1c0d12 100%)",accent:"#e86a58"},
+ "mirasierra":{fond:"radial-gradient(circle at 50% 20%,#dfd5c5 0%,#8f6842 55%,#1b130c 100%)",accent:"#d4a36a"},
+ "mira":{fond:"radial-gradient(circle at 50% 15%,#39527a 0%,#141d33 55%,#070912 100%)",accent:"#9cb8f0"},
+ "orage":{fond:"radial-gradient(circle at 50% 15%,#2b4c7e 0%,#101b30 55%,#060911 100%)",accent:"#7cc4ff"},
+ "plus-fort":{fond:"radial-gradient(circle at 50% 20%,#c98a18 0%,#6e4309 55%,#140c03 100%)",accent:"#ffc857"}
+};
+
+function appliquerAmbiance(ere,couleur){
+ const cle=svgPlanete(ere)?.replace(/\.svg$/,"");
+ const cfg=cle?DECORS_PLANETES[cle]:null;
+ const fond=document.getElementById("fond-univers");
+ const couche=fond?.querySelector(".planete");
+ document.body.classList.toggle("planete-active",Boolean(cfg));
+ if(cfg){
+  document.body.style.setProperty("--c",cfg.accent||couleur||"#5b8cff");
+  if(couche){
+   couche.style.backgroundImage=`${cfg.fond}, url("${cle}.svg")`;
+   couche.style.backgroundSize="cover, 135vmax";
+   couche.style.backgroundPosition="center, center";
+   couche.style.backgroundRepeat="no-repeat, no-repeat";
+   couche.classList.add("active");
+  }
  }else{
-  appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)
+  document.body.style.removeProperty("--c");
+  couche?.classList.remove("active");
  }
- scrollTo(0,0)}
+}
+
+function zoomerVersPlanete(lien,ere,couleur){
+ const p=document.getElementById("page");
+ appliquerAmbiance(ere,couleur);
+ p?.classList.add("en-transition");
+ setTimeout(()=>{location.hash=lien.getAttribute("href")},240);
+}
 
 async function demarrer(){
  for(const [id,[t]] of Object.entries(PAGES))document.getElementById("menu").append(el("a",t,{href:"#"+id}));
