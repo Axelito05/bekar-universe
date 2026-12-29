@@ -47,6 +47,23 @@ body.planete-active #fond-univers .voile{opacity:1}
 .zone-btn:hover{transform:translateY(-2px);border-color:var(--or)}
 .zone-btn[aria-expanded="true"]{background:var(--or);color:#14123a;border-color:var(--or)}
 .zone-contenu{border-radius:16px;padding:16px 18px;background:#0d0b24cc;border:1px solid #ffffff22;backdrop-filter:blur(8px)}
+ /* Filtre Interviews / Vidéos + tuiles média */
+.filtres-medias{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 18px}
+.filtres-medias label{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--voile);border:1px solid #ffffff28;cursor:pointer;font-weight:600}
+.filtres-medias input{width:auto;margin:0;accent-color:var(--or)}
+.medias-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.medias-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.medias-grid{grid-template-columns:1fr}}
+.media-tuile{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:#120f2e;border:1px solid #ffffff22}
+.media-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.3}
+.media-tuile small{color:var(--brume);white-space:pre-line;font-size:13px}
+.media-tuile .liens-ext{display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
+.media-tuile .liens-ext a{color:var(--or)}
+.media-player{margin-top:auto;position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#070614;border:1px solid #ffffff1a}
+.media-player iframe,.media-player video{width:100%;height:100%;border:0;display:block}
+.media-poster{width:100%;height:100%;padding:0;border:0;background:transparent;color:var(--lait);cursor:pointer;position:relative;display:grid;place-items:center}
+.media-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.media-poster span{position:relative;z-index:1;padding:8px 14px;border-radius:999px;background:#0c0a1dcc;border:1px solid var(--or);font-weight:600;font-size:13px}
 </style>
 </head>
 <body>
@@ -101,6 +118,72 @@ function fiche(o,cat){const d=el("div","",{class:"ligne"});
 function liste(zone,cats,filtre){let n=0;
  cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c));n++}));
  if(!n)zone.append(el("p","Rien à afficher ici pour le moment."))}
+const CATS_MEDIA=new Set(["Interviews","Vidéos"]);
+
+function parseMediaUrl(url){
+ if(!url)return null;
+ try{
+  const u=new URL(url);
+  const h=u.hostname.replace(/^www\./,"");
+  if(h==="youtu.be"){const id=u.pathname.slice(1);return id?{type:"yt",id,poster:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`,embed:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}:null}
+  if(h.endsWith("youtube.com")){
+   const id=u.searchParams.get("v")||(u.pathname.match(/\/(embed|shorts|live)\/([^/?]+)/)?.[2]);
+   return id?{type:"yt",id,poster:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`,embed:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}:null;
+  }
+  if(h.endsWith("vimeo.com")){const id=u.pathname.split("/").filter(Boolean).pop();return id&&/^\d+$/.test(id)?{type:"vimeo",id,poster:null,embed:`https://player.vimeo.com/video/${id}?autoplay=1`}:null}
+  if(/\.(mp4|webm|ogg)(\?|$)/i.test(u.pathname))return{type:"file",src:url};
+ }catch{}
+ return null;
+}
+
+function creerPlayer(url){
+ const box=el("div","",{class:"media-player"});
+ const info=parseMediaUrl(url);
+ if(!info){
+  const a=el("a","Ouvrir le média",{href:url,target:"_blank",rel:"noopener"});
+  a.style.cssText="margin:auto;color:var(--or)";
+  box.append(a);
+  return box;
+ }
+ if(info.type==="file"){
+  const v=el("video","",{src:info.src,controls:"",preload:"metadata"});
+  box.append(v);
+  return box;
+ }
+ const btn=el("button","",{type:"button",class:"media-poster","aria-label":"Lire la vidéo"});
+ if(info.poster)btn.append(el("img","",{src:info.poster,alt:"",loading:"lazy"}));
+ btn.append(el("span","▶ Lire"));
+ btn.onclick=()=>{
+  const ifr=el("iframe","",{src:info.embed,allow:"autoplay; encrypted-media; picture-in-picture",allowfullscreen:""});
+  box.replaceChildren(ifr);
+ };
+ box.append(btn);
+ return box;
+}
+
+function tuileMedia(o,cat){
+ const d=el("article","",{class:"media-tuile"});
+ d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
+ const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
+ d.append(el("small",[cat,o.era,...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
+ const urls=Object.entries(o).filter(([,v])=>/^https?:\/\//.test(v));
+ if(urls.length){
+  const liens=el("div","",{class:"liens-ext"});
+  urls.forEach(([k,v])=>liens.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
+  d.append(liens);
+  const mediaEntry=urls.find(([k,v])=>/vid[ée]o|youtube|youtu\.be|vimeo|lien|url|clip|interview/i.test(k)||parseMediaUrl(v))||urls[0];
+  d.append(creerPlayer(mediaEntry[1]));
+ }
+ return d;
+}
+
+function listeMedias(zone,cats,filtre){
+ const grid=el("div","",{class:"medias-grid"});
+ let n=0;
+ cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{grid.append(tuileMedia(o,c));n++}));
+ if(!n){zone.append(el("p","Rien à afficher ici pour le moment."));return}
+ zone.append(grid);
+}
 const PLANETES=[[/heure bleue/i,"heure-bleue"],[/alba/i,"alba"],[/bor[ée]al/i,"boreal"],[/briques/i,"briques-rouges"],[/mirasierra/i,"mirasierra"],[/mira/i,"mira"],[/orage/i,"orage"],[/plus fort/i,"plus-fort"]];
 const svgPlanete=e=>{const m=PLANETES.find(([r])=>r.test(e||""));return m?m[1]+".svg":null};
 const DECORS={
@@ -166,7 +249,7 @@ function zoomerVersPlanete(lien,ere,couleur){
   if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
   const zones=el("div","",{class:"zones-grid"}),contenu=el("div","",{class:"zone-contenu"});
   let active=cats[0];
-  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();liste(contenu,[cat],o=>(o.era||"").trim()==(arg||"").trim())};
+  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();const f=o=>(o.era||"").trim()==(arg||"").trim();CATS_MEDIA.has(cat)?listeMedias(contenu,[cat],f):liste(contenu,[cat],f)};
   cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
    const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
    btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
@@ -176,8 +259,25 @@ function zoomerVersPlanete(lien,ere,couleur){
   const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
   champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
   p.append(champ,res)
+ }else if(vue=="medias"){
+  appliquerAmbiance(null);
+  p.append(el("h1","Interviews et vidéos"));
+  const bar=el("div","",{class:"filtres-medias"});
+  const mk=(label,checked)=>{const inp=el("input","",{type:"checkbox"});inp.checked=checked;const lbl=el("label");lbl.append(inp,label);return{inp,lbl}};
+  const fInt=mk("Interviews",true),fVid=mk("Vidéos",true);
+  bar.append(fInt.lbl,fVid.lbl);
+  const zone=el("div");
+  const maj=()=>{
+   zone.replaceChildren();
+   const cats=[...(fInt.inp.checked?["Interviews"]:[]),...(fVid.inp.checked?["Vidéos"]:[])];
+   if(!cats.length){zone.append(el("p","Coche au moins une catégorie."));return}
+   listeMedias(zone,cats,()=>true);
+  };
+  fInt.inp.onchange=maj;fVid.inp.onchange=maj;
+  p.append(bar,zone);maj();
  }else{
   appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)
+ }
  }
  scrollTo(0,0)}
 
