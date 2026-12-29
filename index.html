@@ -19,7 +19,6 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);b
 .astre:nth-child(even){margin-left:auto;flex-direction:row-reverse}
 .boule{flex:none;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff8,transparent 30%),var(--c);box-shadow:0 0 40px var(--c),inset -18px -14px 30px #0008}
 .trajet{display:block;text-align:center;border-left:3px dotted var(--brume);width:fit-content;margin:8px auto;padding:28px 18px;color:var(--brume);text-decoration:none}
-.ligne{--c-era:transparent;padding:12px 14px;border-radius:12px;border-bottom:1px solid #ffffff22;background:color-mix(in srgb,var(--c-era) 22%,transparent)}
 .ligne small{display:block;color:var(--brume);white-space:pre-line}
 .ligne a{color:var(--or);margin-right:12px}
 a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--or)}
@@ -34,8 +33,6 @@ body.planete-active #fond-univers .galaxie{opacity:.2}
 body.planete-active #fond-univers .voile{opacity:1}
 #page{transition:opacity .3s ease,transform .4s cubic-bezier(.22,1,.36,1)}
 #page.sortie{opacity:0;transform:scale(.985)}
-.planete-hero{position:relative;overflow:hidden;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
-.planete-hero .decorsvg{position:absolute;right:-40px;top:-40px;width:240px;height:240px;opacity:.22;pointer-events:none;filter:blur(1px)}
 .planete-hero{position:relative;overflow:hidden;min-height:140px;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
 .planete-hero .planete-titre{position:relative;z-index:1;max-width:calc(100% - 170px)}
 .planete-hero .planete-titre h1{margin:0}
@@ -54,7 +51,32 @@ body.planete-active #fond-univers .voile{opacity:1}
 .medias-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media (max-width:720px){.medias-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.medias-grid{grid-template-columns:1fr}}
-.media-tuile{--c-era:var(--voile);display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--c-era) 24%,#120f2e);border:1px solid color-mix(in srgb,var(--c-era) 45%,#ffffff22)}
+.media-tuile,.ligne{position:relative;overflow:hidden}
+.media-tuile{
+ --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 80%);
+ --bord-ere:#ffffff22;
+ display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;
+ background:var(--fond-ere);border:1px solid var(--bord-ere)
+}
+.ligne{
+ --fond-ere:transparent;
+ padding:12px 14px;border-radius:12px;border-bottom:1px solid #ffffff22;
+ background:var(--fond-ere)
+}
+.media-tuile > *,.ligne > *{position:relative;z-index:1}
+.fond-ere-svg{
+ position:absolute;inset:-18%;
+ background-position:center;background-repeat:no-repeat;background-size:135%;
+ opacity:.22;filter:blur(10px) saturate(1.2);
+ pointer-events:none;z-index:0
+}
+.media-tuile.est-constellation{
+ --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%);
+ --bord-ere:#6f7ee833
+}
+.ligne.est-constellation{
+ --fond-ere:linear-gradient(90deg,color-mix(in srgb,var(--voile) 35%,#0e1433),transparent 85%)
+}
 .media-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.3}
 .media-tuile small{color:var(--brume);white-space:pre-line;font-size:13px}
 .media-tuile .liens-ext{display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
@@ -109,15 +131,36 @@ function lignes(nom,csv){const [tete,...corps]=lireCSV(csv);
 
 const el=(tag,texte,attr={})=>{const e=document.createElement(tag);if(texte)e.textContent=texte;for(const k in attr)e.setAttribute(k,attr[k]);return e};
 
-function couleurEra(era){
- const cle=(era||"").trim().toLowerCase();
- if(!cle)return null;
- const idx=eres.findIndex(e=>e.trim().toLowerCase()===cle);
- return idx>=0?COULEURS[idx%COULEURS.length]:null;
+function themePlaneteEra(era){
+ const propre=(era||"").trim();
+ const estConstellation=!propre||/^(avant|après)\b/i.test(propre);
+ const cle=svgPlanete(propre)?.replace(/\.svg$/,"")||null;
+ if(estConstellation||!cle||!DECORS[cle]){
+  return {constellation:true,fond:null,svg:null,couleur:null};
+ }
+ const idx=eres.findIndex(e=>e.trim().toLowerCase()===propre.toLowerCase());
+ const couleur=idx>=0?COULEURS[idx%COULEURS.length]:"#5b8cff";
+ return {
+  constellation:false,
+  fond:`${DECORS[cle]}, linear-gradient(135deg,color-mix(in srgb,${couleur} 25%,#120f2e),#120f2e 82%)`,
+  svg:`${cle}.svg`,
+  couleur
+ };
 }
  
-function fiche(o,cat,afficherEra=false,couleurFond=null){const d=el("div","",{class:"ligne"});
- if(couleurFond)d.style.setProperty("--c-era",couleurFond);
+function fiche(o,cat,afficherEra=false,themeEra=null){const d=el("div","",{class:"ligne"});
+ if(themeEra){
+  if(themeEra.constellation){
+   d.classList.add("est-constellation");
+  }else{
+   d.style.setProperty("--fond-ere",themeEra.fond);
+   if(themeEra.svg){
+    const bg=el("span","",{class:"fond-ere-svg","aria-hidden":"true"});
+    bg.style.backgroundImage=`url("${themeEra.svg}")`;
+    d.prepend(bg);
+   }
+  }
+ }
  d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
  const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
  d.append(el("small",[afficherEra?o.era:"",...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
@@ -125,7 +168,7 @@ function fiche(o,cat,afficherEra=false,couleurFond=null){const d=el("div","",{cl
  return d}
 
 function liste(zone,cats,filtre,afficherEra=false,colorerParEra=false){let n=0;
- cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c,afficherEra,colorerParEra?couleurEra(o.era):null));n++}));
+ cats.forEach(c=>(data[c]||[]).filter(filtre).forEach(o=>{zone.append(fiche(o,c,afficherEra,colorerParEra?themePlaneteEra(o.era):null));n++}));
  if(!n)zone.append(el("p","Rien à afficher ici pour le moment."))}
 const CATS_MEDIA=new Set(["Interviews","Vidéos","Clips"]);
 
@@ -179,9 +222,20 @@ function estTikTok(o){
  return Object.values(o).some(v=>typeof v==="string"&&/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
 }
  
-function tuileMedia(o,cat,afficherEra=false,couleurFond=null){
+function tuileMedia(o,cat,afficherEra=false,themeEra=null){
  const d=el("article","",{class:"media-tuile"});
- if(couleurFond)d.style.setProperty("--c-era",couleurFond);
+ if(themeEra){
+  if(themeEra.constellation){
+   d.classList.add("est-constellation");
+  }else{
+   d.style.setProperty("--fond-ere",themeEra.fond);
+   if(themeEra.svg){
+    const bg=el("span","",{class:"fond-ere-svg","aria-hidden":"true"});
+    bg.style.backgroundImage=`url("${themeEra.svg}")`;
+    d.prepend(bg);
+   }
+  }
+ }
  d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
  const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
  d.append(el("small",[afficherEra?o.era:"",...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
@@ -199,7 +253,7 @@ function tuileMedia(o,cat,afficherEra=false,couleurFond=null){
 function listeMedias(zone,cats,filtre,afficherEra=false,colorerParEra=false){
  const grid=el("div","",{class:"medias-grid"});
  let n=0;
- cats.forEach(c=>(data[c]||[]).filter(o=>!estTikTok(o)&&filtre(o)).forEach(o=>{grid.append(tuileMedia(o,c,afficherEra,colorerParEra?couleurEra(o.era):null));n++}));
+ cats.forEach(c=>(data[c]||[]).filter(o=>!estTikTok(o)&&filtre(o)).forEach(o=>{grid.append(tuileMedia(o,c,afficherEra,colorerParEra?themePlaneteEra(o.era):null));n++}));
  if(!n){zone.append(el("p","Rien à afficher ici pour le moment."));return}
  zone.append(grid);
 }
@@ -213,7 +267,7 @@ function rendreAlbumsOuListe(zone,cats,filtre,afficherEra=false,colorerParEra=fa
  if(!items.length){zone.append(el("p","Rien à afficher ici pour le moment."));return}
  if(items.some(({o})=>aMediaEmbed(o))){
   const grid=el("div","",{class:"medias-grid"});
-  items.forEach(({o,c})=>grid.append(tuileMedia(o,c,afficherEra,colorerParEra?couleurEra(o.era):null)));
+  items.forEach(({o,c})=>grid.append(tuileMedia(o,c,afficherEra,colorerParEra?themePlaneteEra(o.era):null)));
   zone.append(grid);
  }else{
   liste(zone,cats,filtre,afficherEra,colorerParEra);
@@ -282,7 +336,6 @@ function zoomerVersPlanete(lien,ere,couleur){
   titreBox.append(el("h1",arg));
   hero.append(titreBox);
   if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
-  hero.append(el("div","",[el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère.")].reduce((frag,n)=>(frag.append(n),frag),document.createDocumentFragment())));
   p.append(retour,hero);
   const cats=Object.keys(LIENS).filter(cat=>(data[cat]||[]).some(o=>(o.era||"").trim()==(arg||"").trim()));
   if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
