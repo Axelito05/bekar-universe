@@ -122,7 +122,9 @@ function zoomerVersPlanete(lien,ere,couleur){
 }
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
- const p=document.getElementById("page");p.replaceChildren();
+ const p=document.getElementById("page");
+ p.classList.remove("en-transition");
+ p.replaceChildren();
  document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+vue?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
  if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
@@ -131,8 +133,8 @@ function zoomerVersPlanete(lien,ere,couleur){
   p.append(el("h1","Bekar Universe"));let i=0;
   eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e),c=COULEURS[i++%COULEURS.length];
    if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
-   else{const a=el("a","",{class:"astre",href,style:"--c:"+c});const svg=svgPlanete(e);
-    a.append(svg?el("img","",{src:svg,alt:"",width:150,height:150}):el("span","",{class:"boule"}),el("h2",e));
+   else{const a=el("a","",{class:"astre",href,style:"--c:"+c});const img=PLANETES.find(([m])=>m.test(e));
+    a.append(img?el("img","",{src:img[1]+".svg",alt:"",width:150,height:150}):el("span","",{class:"boule"}),el("h2",e));
     a.onclick=ev=>{ev.preventDefault();zoomerVersPlanete(a,e,c)};
     p.append(a)}})
  }else if(vue=="ere"){
@@ -142,7 +144,7 @@ function zoomerVersPlanete(lien,ere,couleur){
   retour.onclick=()=>{location.hash="#galaxie"};
   const hero=el("section","",{class:"planete-hero",style:"--c:"+c});
   if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
-  hero.append(el("div","",[el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère.")].reduce((frag,n)=>(frag.append(n),frag),document.createDocumentFragment())));
+  const box=el("div");box.append(el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère."));hero.append(box);
   p.append(retour,hero);
   const cats=Object.keys(LIENS).filter(cat=>(data[cat]||[]).some(o=>(o.era||"").trim()==(arg||"").trim()));
   if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
