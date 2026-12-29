@@ -84,20 +84,38 @@ body.planete-active #fond-univers .voile{opacity:1}
 .media-player{margin-top:auto;position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#070614;border:1px solid #ffffff1a}
 .media-player iframe,.media-player video{width:100%;height:100%;border:0;display:block}
 .media-tuile:has(iframe[src*="instagram.com"]) .media-player{aspect-ratio:9/14;max-height:420px}
-/* Couleurs de police spécifiques sur les tuiles médias des catégories */
-.media-tuile[data-era-cle="briques-rouges"],
-.media-tuile[data-era-cle="briques-rouges"] small,
-.media-tuile[data-era-cle="briques-rouges"] .liens-ext a{color:#fff}
+/* Uniquement Clips, Interviews, Vidéos quand ils ont un thème d'ère (hors Galaxie / planète) */
+.media-tuile[data-cat="Clips"][data-era-cle="briques-rouges"],
+.media-tuile[data-cat="Clips"][data-era-cle="briques-rouges"] small,
+.media-tuile[data-cat="Clips"][data-era-cle="briques-rouges"] .liens-ext a,
+.media-tuile[data-cat="Interviews"][data-era-cle="briques-rouges"],
+.media-tuile[data-cat="Interviews"][data-era-cle="briques-rouges"] small,
+.media-tuile[data-cat="Interviews"][data-era-cle="briques-rouges"] .liens-ext a,
+.media-tuile[data-cat="Vidéos"][data-era-cle="briques-rouges"],
+.media-tuile[data-cat="Vidéos"][data-era-cle="briques-rouges"] small,
+.media-tuile[data-cat="Vidéos"][data-era-cle="briques-rouges"] .liens-ext a{color:#fff}
 
-.media-tuile[data-era-cle="mirasierra"],
-.media-tuile[data-era-cle="mirasierra"] small,
-.media-tuile[data-era-cle="mirasierra"] .liens-ext a,
-.media-tuile[data-era-cle="plus-fort"],
-.media-tuile[data-era-cle="plus-fort"] small,
-.media-tuile[data-era-cle="plus-fort"] .liens-ext a{color:#000}
+.media-tuile[data-cat="Clips"][data-era-cle="mirasierra"],
+.media-tuile[data-cat="Clips"][data-era-cle="mirasierra"] small,
+.media-tuile[data-cat="Clips"][data-era-cle="mirasierra"] .liens-ext a,
+.media-tuile[data-cat="Interviews"][data-era-cle="mirasierra"],
+.media-tuile[data-cat="Interviews"][data-era-cle="mirasierra"] small,
+.media-tuile[data-cat="Interviews"][data-era-cle="mirasierra"] .liens-ext a,
+.media-tuile[data-cat="Vidéos"][data-era-cle="mirasierra"],
+.media-tuile[data-cat="Vidéos"][data-era-cle="mirasierra"] small,
+.media-tuile[data-cat="Vidéos"][data-era-cle="mirasierra"] .liens-ext a,
+.media-tuile[data-cat="Clips"][data-era-cle="plus-fort"],
+.media-tuile[data-cat="Clips"][data-era-cle="plus-fort"] small,
+.media-tuile[data-cat="Clips"][data-era-cle="plus-fort"] .liens-ext a,
+.media-tuile[data-cat="Interviews"][data-era-cle="plus-fort"],
+.media-tuile[data-cat="Interviews"][data-era-cle="plus-fort"] small,
+.media-tuile[data-cat="Interviews"][data-era-cle="plus-fort"] .liens-ext a,
+.media-tuile[data-cat="Vidéos"][data-era-cle="plus-fort"],
+.media-tuile[data-cat="Vidéos"][data-era-cle="plus-fort"] small,
+.media-tuile[data-cat="Vidéos"][data-era-cle="plus-fort"] .liens-ext a{color:#000}
 
 /* Le titre principal reste toujours blanc, quelle que soit la tuile */
-.media-tuile strong{color:#fff}
+.media-tuile strong{color:#fff !important}
 .media-poster{width:100%;height:100%;padding:0;border:0;background:transparent;color:var(--lait);cursor:pointer;position:relative;display:grid;place-items:center}
 .media-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
 .media-poster span{position:relative;z-index:1;padding:8px 14px;border-radius:999px;background:#0c0a1dcc;border:1px solid var(--or);font-weight:600;font-size:13px}
@@ -239,18 +257,15 @@ function estTikTok(o){
 }
  
 function tuileMedia(o,cat,afficherEra=false,themeEra=null){
- const d=el("article","",{class:"media-tuile"});
+ const d=el("article","",{class:"media-tuile","data-cat":cat});
  if(themeEra){
   if(themeEra.constellation){
    d.classList.add("est-constellation");
   }else{
-   d.style.setProperty("--fond-ere",themeEra.fond);
-   if(themeEra.svg){
-    const bg=el("span","",{class:"fond-ere-svg","aria-hidden":"true"});
-    bg.style.backgroundImage=`url("${themeEra.svg}")`;
-    d.prepend(bg);
-   }
+   if(themeEra.cle)d.dataset.eraCle=themeEra.cle;
+   d.style.setProperty("--c-era",themeEra.couleur||"var(--voile)");
   }
+ }
  }
  d.append(el("strong",o.Nom||o.Name||o["Nom vidéo"]||o.Titre));
  const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!v.startsWith("http"));
