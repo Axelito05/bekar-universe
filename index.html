@@ -8,32 +8,29 @@
 <style>
 :root{--nuit:#14123a;--voile:#211e55;--lait:#f2efff;--brume:#aaa5d6;--or:#ffc857}
 *{box-sizing:border-box}
-body{margin:0;background:#0c0a1d;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) fixed;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
 h1,h2,h3{font-family:Unbounded,sans-serif;line-height:1.2}
-nav{position:sticky;top:0;z-index:2;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
+nav{position:sticky;top:0;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
 nav a{color:var(--brume);text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:20px}
 nav a[aria-current]{background:var(--voile);color:var(--lait)}
-main{position:relative;z-index:1;max-width:760px;margin:auto;padding:16px}
+main{max-width:760px;margin:auto;padding:16px}
 input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);background:var(--voile);color:var(--lait);font:inherit}
 .astre{display:flex;align-items:center;gap:20px;color:inherit;text-decoration:none;width:fit-content;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
 .astre:nth-child(even){margin-left:auto;flex-direction:row-reverse}
 .boule{flex:none;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff8,transparent 30%),var(--c);box-shadow:0 0 40px var(--c),inset -18px -14px 30px #0008}
+.astre img{border-radius:50%;box-shadow:0 0 36px color-mix(in srgb,var(--c,#ffc857) 55%,transparent)}
 .trajet{display:block;text-align:center;border-left:3px dotted var(--brume);width:fit-content;margin:8px auto;padding:28px 18px;color:var(--brume);text-decoration:none}
 .ligne{padding:12px 0;border-bottom:1px solid #ffffff22}
 .ligne small{display:block;color:var(--brume);white-space:pre-line}
 .ligne a{color:var(--or);margin-right:12px}
 a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--or)}
 /* Voile de zoom immersif sur la planète cliquée */
-#page{transition:opacity .35s ease,transform .45s cubic-bezier(.22,1,.36,1)}
-#page.en-transition{opacity:0;transform:scale(.985)}
-#fond-univers{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-#fond-univers .couche{position:absolute;inset:-12%;transition:opacity .9s cubic-bezier(.22,1,.36,1),transform 1.1s cubic-bezier(.22,1,.36,1),background .9s ease}
-#fond-univers .galaxie{opacity:1;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 58%)}
-#fond-univers .planete{opacity:0;transform:scale(1.12);background-position:center;background-repeat:no-repeat;background-size:cover;filter:blur(26px) saturate(1.25) brightness(.72)}
-#fond-univers .planete.active{opacity:.95;transform:scale(1)}
-#fond-univers .voile-lecture{inset:0;opacity:0;background:radial-gradient(circle at 50% 15%,transparent 0%,rgba(10,9,26,.55) 65%,rgba(10,9,26,.88) 100%)}
-body.planete-active #fond-univers .voile-lecture{opacity:1}
-body.planete-active #fond-univers .galaxie{opacity:.25}
+#zoom-voile{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;display:grid;place-items:center;background:radial-gradient(circle at center,var(--c,var(--voile)) 0%,var(--nuit) 78%);transition:opacity .45s ease}
+#zoom-voile.actif{opacity:1}
+#zoom-voile .halo{width:160px;height:160px;border-radius:50%;background-size:cover;background-position:center;transform:scale(1);transition:transform .65s cubic-bezier(.22,1,.36,1),opacity .45s ease;box-shadow:0 0 90px var(--c,var(--or))}
+#zoom-voile.actif .halo{transform:scale(14);opacity:.28}
+/* Ambiance de fond d'une planète */
+body.planete-active{background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--voile)) 32%,#0b0920 68%),#0b0920 85%) fixed}
 .planete-hero{position:relative;overflow:hidden;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
 .planete-hero .decorsvg{position:absolute;right:-40px;top:-40px;width:240px;height:240px;opacity:.22;pointer-events:none;filter:blur(1px)}
 .retour-galaxie{display:inline-flex;align-items:center;gap:8px;background:var(--voile);color:var(--lait);border:1px solid #ffffff30;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;margin-bottom:14px}
@@ -46,11 +43,7 @@ body.planete-active #fond-univers .galaxie{opacity:.25}
 </style>
 </head>
 <body>
-<div id="fond-univers" aria-hidden="true">
-  <div class="couche galaxie"></div>
-  <div class="couche planete"></div>
-  <div class="couche voile-lecture"></div>
-</div>
+<div id="zoom-voile" aria-hidden="true"><div class="halo"></div></div>
 <nav id="menu"></nav>
 <main id="page">Chargement de l’univers…</main>
 <script>
@@ -122,51 +115,46 @@ function zoomerVersPlanete(lien,ere,couleur){
 }
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
- const p=document.getElementById("page");
- p.classList.remove("en-transition");
- p.replaceChildren();
+ const p=document.getElementById("page");p.replaceChildren();
  document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+vue?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
  if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
  if(vue=="galaxie"){
-  const DECORS_PLANETES={
- "heure-bleue":{fond:"radial-gradient(circle at 50% 15%,#6b5b7b 0%,#2b3a5c 48%,#0d1021 100%)",accent:"#8fa8e8"},
- "alba":{fond:"radial-gradient(circle at 50% 20%,#8c6a4a 0%,#184e5e 55%,#0c171d 100%)",accent:"#d99b66"},
- "boreal":{fond:"radial-gradient(circle at 50% 15%,#b84b7a 0%,#165b8c 48%,#09111d 100%)",accent:"#e8a33d"},
- "briques-rouges":{fond:"radial-gradient(circle at 50% 10%,#78b5ab 0%,#9e4747 52%,#1c0d12 100%)",accent:"#e86a58"},
- "mirasierra":{fond:"radial-gradient(circle at 50% 20%,#dfd5c5 0%,#8f6842 55%,#1b130c 100%)",accent:"#d4a36a"},
- "mira":{fond:"radial-gradient(circle at 50% 15%,#39527a 0%,#141d33 55%,#070912 100%)",accent:"#9cb8f0"},
- "orage":{fond:"radial-gradient(circle at 50% 15%,#2b4c7e 0%,#101b30 55%,#060911 100%)",accent:"#7cc4ff"},
- "plus-fort":{fond:"radial-gradient(circle at 50% 20%,#c98a18 0%,#6e4309 55%,#140c03 100%)",accent:"#ffc857"}
-};
-
-function appliquerAmbiance(ere,couleur){
- const cle=svgPlanete(ere)?.replace(/\.svg$/,"");
- const cfg=cle?DECORS_PLANETES[cle]:null;
- const fond=document.getElementById("fond-univers");
- const couche=fond?.querySelector(".planete");
- document.body.classList.toggle("planete-active",Boolean(cfg));
- if(cfg){
-  document.body.style.setProperty("--c",cfg.accent||couleur||"#5b8cff");
-  if(couche){
-   couche.style.backgroundImage=`${cfg.fond}, url("${cle}.svg")`;
-   couche.style.backgroundSize="cover, 135vmax";
-   couche.style.backgroundPosition="center, center";
-   couche.style.backgroundRepeat="no-repeat, no-repeat";
-   couche.classList.add("active");
-  }
+  appliquerAmbiance(null);
+  p.append(el("h1","Bekar Universe"));let i=0;
+  eres.forEach(e=>{const href="#ere/"+encodeURIComponent(e),c=COULEURS[i++%COULEURS.length];
+   if(/^(avant|après)/i.test(e))p.append(el("a","✦ "+e,{class:"trajet",href}));
+   else{const a=el("a","",{class:"astre",href,style:"--c:"+c});const svg=svgPlanete(e);
+    a.append(svg?el("img","",{src:svg,alt:"",width:150,height:150}):el("span","",{class:"boule"}),el("h2",e));
+    a.onclick=ev=>{ev.preventDefault();zoomerVersPlanete(a,e,c)};
+    p.append(a)}})
+ }else if(vue=="ere"){
+  const idx=Math.max(0,eres.indexOf(arg)),c=COULEURS[idx%COULEURS.length],svg=svgPlanete(arg);
+  appliquerAmbiance(arg,c);
+  const retour=el("button","← Retour à la galaxie",{type:"button",class:"retour-galaxie"});
+  retour.onclick=()=>{location.hash="#galaxie"};
+  const hero=el("section","",{class:"planete-hero",style:"--c:"+c});
+  if(svg)hero.append(el("img","",{src:svg,alt:"",class:"decorsvg"}));
+  hero.append(el("div","",[el("h1",arg),el("p","Choisis une zone pour afficher les données de cette ère.")].reduce((frag,n)=>(frag.append(n),frag),document.createDocumentFragment())));
+  p.append(retour,hero);
+  const cats=Object.keys(LIENS).filter(cat=>(data[cat]||[]).some(o=>(o.era||"").trim()==(arg||"").trim()));
+  if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
+  const zones=el("div","",{class:"zones-grid"}),contenu=el("div","",{class:"zone-contenu"});
+  let active=cats[0];
+  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();liste(contenu,[cat],o=>(o.era||"").trim()==(arg||"").trim())};
+  cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
+   const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
+   btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
+  p.append(zones,contenu);rendreZone(active);
+ }else if(vue=="recherche"){
+  appliquerAmbiance(null);p.append(el("h1","Recherche"));
+  const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
+  champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
+  p.append(champ,res)
  }else{
-  document.body.style.removeProperty("--c");
-  couche?.classList.remove("active");
+  appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));liste(p,cats,()=>true)
  }
-}
-
-function zoomerVersPlanete(lien,ere,couleur){
- const p=document.getElementById("page");
- appliquerAmbiance(ere,couleur);
- p?.classList.add("en-transition");
- setTimeout(()=>{location.hash=lien.getAttribute("href")},240);
-}
+ scrollTo(0,0)}
 
 async function demarrer(){
  for(const [id,[t]] of Object.entries(PAGES))document.getElementById("menu").append(el("a",t,{href:"#"+id}));
