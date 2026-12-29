@@ -8,12 +8,12 @@
 <style>
 :root{--nuit:#14123a;--voile:#211e55;--lait:#f2efff;--brume:#aaa5d6;--or:#ffc857}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 55%) fixed;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
+body{margin:0;background:#0c0a1d;color:var(--lait);font:16px/1.5 Figtree,sans-serif}
 h1,h2,h3{font-family:Unbounded,sans-serif;line-height:1.2}
-nav{position:sticky;top:0;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
+nav{position:sticky;top:0;z-index:2;background:var(--nuit);display:flex;gap:4px;overflow-x:auto;padding:10px}
 nav a{color:var(--brume);text-decoration:none;white-space:nowrap;padding:6px 12px;border-radius:20px}
 nav a[aria-current]{background:var(--voile);color:var(--lait)}
-main{max-width:760px;margin:auto;padding:16px}
+main{position:relative;z-index:1;max-width:760px;margin:auto;padding:16px}
 input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);background:var(--voile);color:var(--lait);font:inherit}
 .astre{display:flex;align-items:center;gap:20px;color:inherit;text-decoration:none;width:fit-content;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
 .astre:nth-child(even){margin-left:auto;flex-direction:row-reverse}
@@ -23,13 +23,17 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);b
 .ligne small{display:block;color:var(--brume);white-space:pre-line}
 .ligne a{color:var(--or);margin-right:12px}
 a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--or)}
-/* Voile de zoom immersif sur la planète cliquée */
-#zoom-voile{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;display:grid;place-items:center;background:radial-gradient(circle at center,var(--c,var(--voile)) 0%,var(--nuit) 78%);transition:opacity .45s ease}
-#zoom-voile.actif{opacity:1}
-#zoom-voile .halo{width:160px;height:160px;border-radius:50%;background-size:cover;background-position:center;transform:scale(1);transition:transform .65s cubic-bezier(.22,1,.36,1),opacity .45s ease;box-shadow:0 0 90px var(--c,var(--or))}
-#zoom-voile.actif .halo{transform:scale(14);opacity:.28}
-/* Ambiance de fond d'une planète */
-body.planete-active{background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--voile)) 32%,#0b0920 68%),#0b0920 85%) fixed}
+/* Fond de l'univers en fondu croisé */
+#fond-univers{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#0c0a1d}
+#fond-univers .couche{position:absolute;inset:-14%;transition:opacity .95s cubic-bezier(.22,1,.36,1),transform 1.15s cubic-bezier(.22,1,.36,1)}
+#fond-univers .galaxie{opacity:1;background:radial-gradient(circle at 20% 0,#2d2873,var(--nuit) 58%)}
+#fond-univers .planete{opacity:0;transform:scale(1.14);background-position:center;background-repeat:no-repeat;background-size:cover;filter:blur(24px) saturate(1.25) brightness(.75)}
+#fond-univers .planete.actif{opacity:.95;transform:scale(1)}
+#fond-univers .voile{inset:0;opacity:0;background:radial-gradient(circle at 50% 18%,rgba(10,9,26,.15) 0%,rgba(10,9,26,.65) 68%,rgba(10,9,26,.9) 100%)}
+body.planete-active #fond-univers .galaxie{opacity:.2}
+body.planete-active #fond-univers .voile{opacity:1}
+#page{transition:opacity .3s ease,transform .4s cubic-bezier(.22,1,.36,1)}
+#page.sortie{opacity:0;transform:scale(.985)}
 .planete-hero{position:relative;overflow:hidden;border-radius:20px;padding:24px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--c,var(--voile)) 35%,#14123a),#14123a 75%);border:1px solid #ffffff26;display:flex;align-items:center;gap:20px}
 .planete-hero .decorsvg{position:absolute;right:-40px;top:-40px;width:240px;height:240px;opacity:.22;pointer-events:none;filter:blur(1px)}
 .retour-galaxie{display:inline-flex;align-items:center;gap:8px;background:var(--voile);color:var(--lait);border:1px solid #ffffff30;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer;margin-bottom:14px}
@@ -42,7 +46,7 @@ body.planete-active{background:linear-gradient(180deg,color-mix(in srgb,var(--c,
 </style>
 </head>
 <body>
-<div id="zoom-voile" aria-hidden="true"><div class="halo"></div></div>
+<div id="fond-univers" aria-hidden="true"><div class="couche galaxie"></div><div class="couche planete"></div><div class="couche voile"></div></div>
 <nav id="menu"></nav>
 <main id="page">Chargement de l’univers…</main>
 <script>
@@ -95,13 +99,37 @@ function liste(zone,cats,filtre){let n=0;
  if(!n)zone.append(el("p","Rien à afficher ici pour le moment."))}
 const PLANETES=[[/heure bleue/i,"heure-bleue"],[/alba/i,"alba"],[/bor[ée]al/i,"boreal"],[/briques/i,"briques-rouges"],[/mirasierra/i,"mirasierra"],[/mira/i,"mira"],[/orage/i,"orage"],[/plus fort/i,"plus-fort"]];
 const svgPlanete=e=>{const m=PLANETES.find(([r])=>r.test(e||""));return m?m[1]+".svg":null};
+const DECORS={
+ "heure-bleue":"radial-gradient(circle at 50% 15%,#6b5b7b 0%,#2b3a5c 52%,#0d1021 100%)",
+ "alba":"radial-gradient(circle at 50% 20%,#8c6a4a 0%,#184e5e 58%,#0c171d 100%)",
+ "boreal":"radial-gradient(circle at 50% 15%,#b84b7a 0%,#165b8c 52%,#09111d 100%)",
+ "briques-rouges":"radial-gradient(circle at 50% 10%,#78b5ab 0%,#9e4747 55%,#1c0d12 100%)",
+ "mirasierra":"radial-gradient(circle at 50% 20%,#dfd5c5 0%,#8f6842 58%,#1b130c 100%)",
+ "mira":"radial-gradient(circle at 50% 15%,#39527a 0%,#141d33 58%,#070912 100%)",
+ "orage":"radial-gradient(circle at 50% 15%,#2b4c7e 0%,#101b30 58%,#060911 100%)",
+ "plus-fort":"radial-gradient(circle at 50% 20%,#c98a18 0%,#6e4309 58%,#140c03 100%)"
+};
 function appliquerAmbiance(ere,couleur){
- const svg=svgPlanete(ere),c=couleur||"#5b8cff";
+ let f=document.getElementById("fond-univers");
+ if(!f){f=el("div","",{id:"fond-univers","aria-hidden":"true"});f.append(el("div","",{class:"couche galaxie"}),el("div","",{class:"couche planete"}),el("div","",{class:"couche voile"}));document.body.prepend(f)}
+ const couche=f.querySelector(".planete");
+ const cle=svgPlanete(ere)?.replace(/\.svg$/,"");
+ const c=couleur||"#5b8cff";
  document.body.style.setProperty("--c",c);
  document.body.classList.toggle("planete-active",Boolean(ere));
- const voile=document.getElementById("zoom-voile");
- voile.style.setProperty("--c",c);
- voile.querySelector(".halo").style.backgroundImage=svg?`url("${svg}")`:"";
+ if(!cle){couche.classList.remove("actif");return}
+ const grad=DECORS[cle]||"radial-gradient(circle at 50% 20%,#2d2873,#14123a 75%)";
+ couche.style.backgroundImage=`${grad}, url("${cle}.svg")`;
+ couche.style.backgroundSize="cover, 135vmax";
+ couche.style.backgroundPosition="center, center";
+ couche.style.backgroundRepeat="no-repeat, no-repeat";
+ requestAnimationFrame(()=>couche.classList.add("actif"));
+}
+function zoomerVersPlanete(lien,ere,couleur){
+ const p=document.getElementById("page");
+ appliquerAmbiance(ere,couleur);
+ p.classList.add("sortie");
+ setTimeout(()=>{location.hash=lien.getAttribute("href")},240);
 }
 function zoomerVersPlanete(lien,ere,couleur){
  const svg=svgPlanete(ere),c=couleur||"#5b8cff";
@@ -114,7 +142,7 @@ function zoomerVersPlanete(lien,ere,couleur){
 }
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
- const p=document.getElementById("page");p.replaceChildren();
+ const p=document.getElementById("page");p.classList.remove("sortie");p.replaceChildren();
  document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+vue?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  if(demo)p.append(el("p","Aperçu avec quelques exemples : les liens du tableur ne sont pas encore branchés."));
  if(erreurs.length)p.append(el("p","Onglets non chargés : "+erreurs.join(", ")+". Vérifie leurs liens."));
