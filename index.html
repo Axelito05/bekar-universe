@@ -146,9 +146,30 @@ body.planete-active #fond-univers .voile{opacity:1}
 }
 .son-tuile > *{position:relative;z-index:1}
 .son-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.35;color:#fff}
+.son-tuile:hover{transform:translateY(-3px);border-color:var(--or);box-shadow:0 10px 26px #0006}
 .son-tuile.est-constellation{
  --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%);
  --bord-ere:#6f7ee833
+}
+
+/* Animation : 1 tour horizontal vers la droite pendant le zoom */
+.son-tuile.ouverture{
+ z-index:20;pointer-events:none;
+ animation:sonTourZoom .62s cubic-bezier(.22,1,.36,1) forwards
+}
+@keyframes sonTourZoom{
+ 0%{
+  transform:perspective(1000px) rotateY(0deg) scale(1);
+  opacity:1
+ }
+ 70%{
+  transform:perspective(1000px) rotateY(180deg) scale(1.28);
+  opacity:1
+ }
+ 100%{
+  transform:perspective(1000px) rotateY(360deg) scale(1.45);
+  opacity:0
+ }
 }
 
 /* Modale / détail du morceau */
@@ -162,6 +183,7 @@ body.planete-active #fond-univers .voile{opacity:1}
  border-radius:20px;padding:24px;color:var(--lait);
  border:1px solid #ffffff2e;background:#120f2e;
  box-shadow:0 24px 60px #000a;
+ animation:modalEntree .32s cubic-bezier(.22,1,.36,1)
 }
 .son-modal > *{position:relative;z-index:1}
 .son-modal h2{margin:0 36px 10px 0;font-size:20px;color:#fff}
@@ -427,6 +449,36 @@ function zoomerVersPlanete(lien,ere,couleur){
 
 function titreObjet(o){
  return (o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Sans titre").trim();
+}
+
+ function animerPuisOuvrirSon(btn,o,cat){
+ const rect=btn.getBoundingClientRect();
+ const clone=btn.cloneNode(true);
+ clone.style.cssText=`
+  position:fixed;left:${rect.left}px;top:${rect.top}px;
+  width:${rect.width}px;height:${rect.height}px;margin:0;z-index:60;
+  transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .2s ease .34s;
+  transform-origin:center center;pointer-events:none
+ `;
+ document.body.append(clone);
+ btn.style.opacity="0";
+
+ const targetW=Math.min(560,innerWidth-36);
+ const targetH=Math.min(420,innerHeight*.7);
+ const dx=(innerWidth/2)-(rect.left+rect.width/2);
+ const dy=(innerHeight/2)-(rect.top+rect.height/2);
+ const sx=targetW/rect.width;
+ const sy=targetH/rect.height;
+
+ requestAnimationFrame(()=>{
+  clone.style.transform=`translate(${dx}px,${dy}px) scale(${sx},${sy}) rotateY(180deg)`;
+ });
+
+ setTimeout(()=>{
+  clone.remove();
+  btn.style.opacity="";
+  ouvrirDetailSon(o,cat);
+ },490);
 }
 
 function ouvrirDetailSon(o,cat){
