@@ -137,12 +137,11 @@ body.planete-active #fond-univers .voile{opacity:1}
 
 .son-tuile{
  position:relative;overflow:hidden;
- display:flex;align-items:center;justify-content:center;text-align:center;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
  min-height:124px;padding:18px 16px;border-radius:16px;
  border:1px solid var(--bord-ere,#ffffff26);
  background:var(--fond-ere,linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 80%));
- color:#fff;font:inherit;cursor:pointer;
- transition:border-color .18s ease,background .18s ease
+ color:#fff;font:inherit;cursor:pointer
 }
 .son-tuile > *{position:relative;z-index:1}
 .son-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.35;color:#fff}
@@ -152,7 +151,6 @@ body.planete-active #fond-univers .voile{opacity:1}
  --bord-ere:#6f7ee833
 }
 
-.son-tuile{flex-direction:column}
 .son-feat{display:block;margin-top:6px;font-size:12px;color:#ddd8f5}
  
 /* Modale / détail du morceau */
@@ -170,6 +168,7 @@ body.planete-active #fond-univers .voile{opacity:1}
 .son-modal > *{position:relative;z-index:1}
 .son-modal h2{margin:0 36px 10px 0;font-size:20px;color:#fff}
 .son-modal .son-era{display:inline-block;margin-bottom:14px;padding:4px 10px;border-radius:999px;background:#00000044;font-size:12px;color:var(--or)}
+.son-modal .son-album{margin:0 0 10px;font-size:13px;color:var(--brume);font-weight:600}
 .son-modal dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 18px;font-size:14px}
 .son-modal dt{color:var(--brume);font-weight:600}
 .son-modal dd{margin:0;white-space:pre-line}
