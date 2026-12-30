@@ -491,7 +491,7 @@ function ouvrirDetailReleased(o){
  document.addEventListener("keydown",onKey);
 
  card.append(fermer,el("h2",titre));
- if(feats)card.append(el("p","feat. ["+feats+"]",{class:"son-feat"}));
+ if(feats)card.append(el("p","feat. "+feats,{class:"son-feat"}));
 
  const cleAlbum=Object.keys(o).find(k=>/^(album|projet|ep|support)$/i.test(k.trim())&&o[k]);
  const albumRef=cleAlbum?o[cleAlbum].trim():"";
@@ -558,7 +558,7 @@ function tuileReleased(o){
  }
 
  btn.append(el("strong",titre));
- if(feats)btn.append(el("span","(feat. ["+feats+"])",{class:"son-feat"}));
+ if(feats)btn.append(el("span","feat. "+feats,{class:"son-feat"}));
  btn.onclick=()=>ouvrirDetailReleased(o);
  return btn;
 }
