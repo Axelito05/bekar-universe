@@ -81,6 +81,17 @@ body.planete-active #fond-univers .voile{opacity:1}
 .media-tuile small{color:var(--brume);white-space:pre-line;font-size:13px}
 .media-tuile .liens-ext{display:flex;flex-wrap:wrap;gap:8px;font-size:13px}
 .media-tuile .liens-ext a{color:var(--or)}
+.media-tuile .btn-lien-ext{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ padding:7px 14px;border-radius:999px;
+ background:var(--voile);color:var(--or) !important;
+ border:1px solid var(--or);text-decoration:none;
+ font-weight:600;font-size:13px;cursor:pointer;
+ transition:background .15s ease,color .15s ease,transform .15s ease
+}
+.media-tuile .btn-lien-ext:hover{
+ background:var(--or);color:#14123a !important;transform:translateY(-1px)
+}
 .media-player{margin-top:auto;position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#070614;border:1px solid #ffffff1a}
 .media-player iframe,.media-player video{width:100%;height:100%;border:0;display:block}
 .media-tuile:has(iframe[src*="instagram.com"]) .media-player{aspect-ratio:9/14;max-height:420px}
@@ -255,6 +266,12 @@ function creerPlayer(url){
 function estTikTok(o){
  return Object.values(o).some(v=>typeof v==="string"&&/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
 }
+
+function estArticleMedia(cat,cle,o){
+ const texte=[cat,cle,o.Type,o.Format,o.Catégorie,o.Categorie,o.Source,o.Nom,o.Name,o["Nom vidéo"],o.Titre]
+  .filter(Boolean).join(" ").toLowerCase();
+ return /\b(article|interview écrite|papier|presse|revue|blog|tribune|édito|edito)\b/.test(texte);
+}
  
 function tuileMedia(o,cat,afficherEra=false,themeEra=null){
  const d=el("article","",{class:"media-tuile","data-cat":cat});
@@ -276,10 +293,21 @@ function tuileMedia(o,cat,afficherEra=false,themeEra=null){
  d.append(el("small",[afficherEra?o.era:"",...infos.map(([k,v])=>k+" : "+v)].filter(Boolean).join("\n")));
  const urls=Object.entries(o).filter(([,v])=>/^https?:\/\//.test(v)&&!/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
  if(urls.length){
-  const liens=el("div","",{class:"liens-ext"});
-  urls.forEach(([k,v])=>liens.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
-  d.append(liens);
   const mediaEntry=urls.find(([,v])=>parseMediaUrl(v));
+  const liens=el("div","",{class:"liens-ext"});
+  urls.forEach(([k,v])=>{
+   const estLienPrincipalMedia=mediaEntry&&k===mediaEntry[0]&&v===mediaEntry[1];
+   // Si le média a une intégration fonctionnelle, on retire le lien "Lien YouTube" / "Lien" au-dessus du player
+   if(estLienPrincipalMedia)return;
+   const estLienMediaNomme=/^(lien(\s*(youtube|yt|ig|instagram|vid[ée]o|clip))?|url)$/i.test(k.trim());
+   if(!mediaEntry&&estLienMediaNomme){
+    const libelle=estArticleMedia(cat,k,o)?"Lire":"Voir";
+    liens.append(el("a",libelle,{href:v,target:"_blank",rel:"noopener",class:"btn-lien-ext"}));
+   }else{
+    liens.append(el("a",k,{href:v,target:"_blank",rel:"noopener"}));
+   }
+  });
+  if(liens.childNodes.length)d.append(liens);
   if(mediaEntry)d.append(creerPlayer(mediaEntry[1]));
  }
  return d;
