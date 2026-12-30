@@ -129,46 +129,65 @@ body.planete-active #fond-univers .voile{opacity:1}
 
 /* Le titre principal reste toujours blanc, quelle que soit la tuile */
 .media-tuile strong{color:#fff !important}
- 
-/* Grille & tuiles compactes pour la page Sons */
+ /* Grille & tuiles compactes pour la page Sons */
 .sons-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media (max-width:720px){.sons-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.sons-grid{grid-template-columns:1fr}}
 
 .son-tuile{
  position:relative;overflow:hidden;
- display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ display:flex;align-items:center;justify-content:center;text-align:center;
  min-height:124px;padding:18px 16px;border-radius:16px;
  border:1px solid var(--bord-ere,#ffffff26);
  background:var(--fond-ere,linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 80%));
- color:#fff;font:inherit;cursor:pointer
+ color:#fff;font:inherit;cursor:pointer;
+ transform-origin:center center;
+ transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease
 }
 .son-tuile > *{position:relative;z-index:1}
 .son-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.35;color:#fff}
-.son-tuile:hover{border-color:var(--or)}
+.son-tuile:hover{transform:translateY(-3px);border-color:var(--or);box-shadow:0 10px 26px #0006}
 .son-tuile.est-constellation{
  --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%);
  --bord-ere:#6f7ee833
 }
 
-.son-feat{display:block;margin-top:6px;font-size:12px;color:#ddd8f5}
- 
+/* Animation : 1 tour horizontal vers la droite pendant le zoom */
+.son-tuile.ouverture{
+ z-index:20;pointer-events:none;
+ animation:sonTourZoom .100s cubic-bezier(.22,1,.36,1) forwards
+}
+@keyframes sonTourZoom{
+ 0%{
+  transform:perspective(1000px) rotateY(0deg) scale(1);
+  opacity:1
+ }
+ 60%{
+  transform:perspective(1000px) rotateY(432deg) scale(1.24);
+  opacity:1
+ }
+ 100%{
+  transform:perspective(1000px) rotateY(720deg) scale(1.45);
+  opacity:0
+ }
+}
+
 /* Modale / détail du morceau */
 .son-modal-backdrop{
  position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;
  background:#070614c9;backdrop-filter:blur(8px);
+ animation:fadeIn .22s ease
 }
- 
 .son-modal{
  position:relative;overflow:hidden;width:min(560px,100%);max-height:85vh;overflow-y:auto;
  border-radius:20px;padding:24px;color:var(--lait);
  border:1px solid #ffffff2e;background:#120f2e;
  box-shadow:0 24px 60px #000a;
+ animation:modalEntree .32s cubic-bezier(.22,1,.36,1)
 }
 .son-modal > *{position:relative;z-index:1}
 .son-modal h2{margin:0 36px 10px 0;font-size:20px;color:#fff}
 .son-modal .son-era{display:inline-block;margin-bottom:14px;padding:4px 10px;border-radius:999px;background:#00000044;font-size:12px;color:var(--or)}
-.son-modal .son-album{margin:0 0 10px;font-size:13px;color:var(--brume);font-weight:600}
 .son-modal dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 18px;font-size:14px}
 .son-modal dt{color:var(--brume);font-weight:600}
 .son-modal dd{margin:0;white-space:pre-line}
@@ -178,6 +197,8 @@ body.planete-active #fond-univers .voile{opacity:1}
  position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;
  border:1px solid #ffffff33;background:#0c0a1dcc;color:#fff;font-size:18px;cursor:pointer
 }
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalEntree{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .media-poster{width:100%;height:100%;padding:0;border:0;background:transparent;color:var(--lait);cursor:pointer;position:relative;display:grid;place-items:center}
 .media-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
 .media-poster span{position:relative;z-index:1;padding:8px 14px;border-radius:999px;background:#0c0a1dcc;border:1px solid var(--or);font-weight:600;font-size:13px}
@@ -426,39 +447,13 @@ function zoomerVersPlanete(lien,ere,couleur){
  setTimeout(()=>{location.hash=lien.getAttribute("href")},240);
 }
 
-function analyserTitre(o){
- const brut=o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Sans titre";
- const compos=[],feats=[];
- let titre=brut
-  .replace(/[(\[]\s*(?:prod|produced|beat|instru)\b\.?\s*(?:by\s+)?([^)\]]*)[)\]]/gi,(_,noms)=>{
-   if(noms.trim())compos.push(noms.trim());
-   return "";
-  })
-  .replace(/[(\[]\s*(?:feat|ft|featuring)\b\.?\s*([^)\]]*)[)\]]/gi,(_,noms)=>{
-   if(noms.trim())feats.push(noms.trim());
-   return "";
-  })
-  .replace(/\s*\(\s*\)\s*|\s*\[\s*\]\s*/g," ")
-  .replace(/\s+/g," ")
-  .trim();
-
- const featCol=(o.Feat||o.Featuring||o["Feat."]||"").trim();
- if(featCol)feats.push(featCol);
-
- const prodCol=(o.Prod||o.Compositeur||o["Compositeur(s)"]||o.Producteur||"").trim();
- if(prodCol)compos.push(prodCol);
-
- return {
-  titre,
-  compos:[...new Set(compos)].join(", "),
-  feats:[...new Set(feats)].join(", ")
- };
+function titreObjet(o){
+ return (o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Sans titre").trim();
 }
 
 function ouvrirDetailSon(o,cat){
  document.querySelector(".son-modal-backdrop")?.remove();
  const theme=themePlaneteEra(o.era);
- const {titre,compos,feats}=analyserTitre(o);
  const backdrop=el("div","",{class:"son-modal-backdrop",role:"dialog","aria-modal":"true"});
  const card=el("article","",{class:"son-modal"});
  if(theme.constellation){
@@ -480,33 +475,13 @@ function ouvrirDetailSon(o,cat){
  backdrop.onclick=e=>{if(e.target===backdrop)detruire()};
  document.addEventListener("keydown",onKey);
 
-card.append(fermer,el("h2",titre));
- if(feats)card.append(el("p","feat. "+feats,{class:"son-feat"}));
-
- const cleAlbum=Object.keys(o).find(k=>/^(album|projet|ep|support)$/i.test(k.trim())&&o[k]);
- const albumRef=cleAlbum?o[cleAlbum].trim():"";
- if(albumRef)card.append(el("p","Album : "+albumRef,{class:"son-album"}));
+ card.append(fermer,el("h2",titreObjet(o)));
  if(o.era)card.append(el("span",o.era,{class:"son-era"}));
 
- const clesExclues=new Set(["era","Era","Nom","Name","Nom vidéo","Titre","Prod","Compositeur","Compositeur(s)","Producteur","Feat","Featuring","Feat."]);
- if(cleAlbum)clesExclues.add(cleAlbum);
-
- const entries=Object.entries(o).filter(([k,v])=>v&&!clesExclues.has(k)&&!/^https?:\/\//.test(v));
- const priorite=(k)=>{
-  const n=k.toLowerCase();
-  if(/commentaire/.test(n))return 1;
-  if(/dur[ée]e/.test(n))return 2;
-  return 3;
- };
- entries.sort((a,b)=>priorite(a[0])-priorite(b[0]));
-
- const infos=[];
- if(compos)infos.push(["Compositeur(s)",compos]);
- infos.push(...entries);
-
+ const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!/^https?:\/\//.test(v));
  if(infos.length){
   const dl=el("dl");
-  infos.forEach(([k,v])=>dl.append(el("dt",k),el("dd",v)));
+  infos.forEach(([k,v])=>{dl.append(el("dt",k),el("dd",v))});
   card.append(dl);
  }
 
@@ -525,7 +500,6 @@ card.append(fermer,el("h2",titre));
 
 function tuileSon(o,cat){
  const theme=themePlaneteEra(o.era);
- const {titre,feats}=analyserTitre(o);
  const btn=el("button","",{type:"button",class:"son-tuile"});
  if(theme.constellation){
   btn.classList.add("est-constellation");
@@ -538,9 +512,17 @@ function tuileSon(o,cat){
    btn.prepend(bg);
   }
  }
- btn.append(el("strong",titre));
- if(feats)btn.append(el("span","feat. "+feats,{class:"son-feat"}));
- btn.onclick=()=>ouvrirDetailSon(o,cat);
+ // Uniquement le titre du morceau
+ btn.append(el("strong",titreObjet(o)));
+
+ btn.onclick=()=>{
+  if(btn.classList.contains("ouverture"))return;
+  btn.classList.add("ouverture");
+  setTimeout(()=>{
+   btn.classList.remove("ouverture");
+   ouvrirDetailSon(o,cat);
+  },540);
+ };
  return btn;
 }
 
