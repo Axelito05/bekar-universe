@@ -142,12 +142,11 @@ body.planete-active #fond-univers .voile{opacity:1}
  border:1px solid var(--bord-ere,#ffffff26);
  background:var(--fond-ere,linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 80%));
  color:#fff;font:inherit;cursor:pointer;
- transform-origin:center center;
- transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease
+ transition:border-color .18s ease,background .18s ease
 }
 .son-tuile > *{position:relative;z-index:1}
 .son-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.35;color:#fff}
-.son-tuile:hover{transform:translateY(-3px);border-color:var(--or);box-shadow:0 10px 26px #0006}
+.son-tuile:hover{border-color:var(--or)}
 .son-tuile.est-constellation{
  --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%);
  --bord-ere:#6f7ee833
@@ -431,11 +430,30 @@ function zoomerVersPlanete(lien,ere,couleur){
 function analyserTitre(o){
  const brut=o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Sans titre";
  const compos=[],feats=[];
- const titre=brut.replace(/[(\[]\s*(prod|feat|ft)\b\.?\s*(?:by\s+)?([^)\]]*)[)\]]/gi,(tout,type,noms)=>{
-  (type.toLowerCase()==="prod"?compos:feats).push(noms.trim());
-  return "";
- }).replace(/\s+/g," ").trim();
- return {titre,compos:compos.join(", "),feats:feats.join(", ")};
+ let titre=brut
+  .replace(/[(\[]\s*(?:prod|produced|beat|instru)\b\.?\s*(?:by\s+)?([^)\]]*)[)\]]/gi,(_,noms)=>{
+   if(noms.trim())compos.push(noms.trim());
+   return "";
+  })
+  .replace(/[(\[]\s*(?:feat|ft|featuring)\b\.?\s*([^)\]]*)[)\]]/gi,(_,noms)=>{
+   if(noms.trim())feats.push(noms.trim());
+   return "";
+  })
+  .replace(/\s*\(\s*\)\s*|\s*\[\s*\]\s*/g," ")
+  .replace(/\s+/g," ")
+  .trim();
+
+ const featCol=(o.Feat||o.Featuring||o["Feat."]||"").trim();
+ if(featCol)feats.push(featCol);
+
+ const prodCol=(o.Prod||o.Compositeur||o["Compositeur(s)"]||o.Producteur||"").trim();
+ if(prodCol)compos.push(prodCol);
+
+ return {
+  titre,
+  compos:[...new Set(compos)].join(", "),
+  feats:[...new Set(feats)].join(", ")
+ };
 }
 
 function ouvrirDetailSon(o,cat){
@@ -463,12 +481,30 @@ function ouvrirDetailSon(o,cat){
  backdrop.onclick=e=>{if(e.target===backdrop)detruire()};
  document.addEventListener("keydown",onKey);
 
- card.append(fermer,el("h2",titre));
- if(feats)card.append(el("p","feat. "+feats));
+card.append(fermer,el("h2",titre));
+ if(feats)card.append(el("p","feat. "+feats,{class:"son-feat"}));
+
+ const cleAlbum=Object.keys(o).find(k=>/^(album|projet|ep|support)$/i.test(k.trim())&&o[k]);
+ const albumRef=cleAlbum?o[cleAlbum].trim():"";
+ if(albumRef)card.append(el("p","Album : "+albumRef,{class:"son-album"}));
  if(o.era)card.append(el("span",o.era,{class:"son-era"}));
 
- const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!/^https?:\/\//.test(v));
- if(compos)infos.unshift(["Compositeur(s)",compos]);
+ const clesExclues=new Set(["era","Era","Nom","Name","Nom vidéo","Titre","Prod","Compositeur","Compositeur(s)","Producteur","Feat","Featuring","Feat."]);
+ if(cleAlbum)clesExclues.add(cleAlbum);
+
+ const entries=Object.entries(o).filter(([k,v])=>v&&!clesExclues.has(k)&&!/^https?:\/\//.test(v));
+ const priorite=(k)=>{
+  const n=k.toLowerCase();
+  if(/commentaire/.test(n))return 1;
+  if(/dur[ée]e/.test(n))return 2;
+  return 3;
+ };
+ entries.sort((a,b)=>priorite(a[0])-priorite(b[0]));
+
+ const infos=[];
+ if(compos)infos.push(["Compositeur(s)",compos]);
+ infos.push(...entries);
+
  if(infos.length){
   const dl=el("dl");
   infos.forEach(([k,v])=>dl.append(el("dt",k),el("dd",v)));
