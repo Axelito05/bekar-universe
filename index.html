@@ -155,21 +155,14 @@ body.planete-active #fond-univers .voile{opacity:1}
 /* Animation : 1 tour horizontal vers la droite pendant le zoom */
 .son-tuile.ouverture{
  z-index:20;pointer-events:none;
- animation:sonTourZoom .100s cubic-bezier(.22,1,.36,1) forwards
+ animation:sonTourZoom 1.2s cubic-bezier(.2,0,.15,1) forwards
 }
 @keyframes sonTourZoom{
- 0%{
-  transform:perspective(1000px) rotateY(0deg) scale(1);
-  opacity:1
- }
- 60%{
-  transform:perspective(1000px) rotateY(432deg) scale(1.24);
-  opacity:1
- }
- 100%{
-  transform:perspective(1000px) rotateY(720deg) scale(1.45);
-  opacity:0
- }
+ 0%{transform:perspective(1000px) rotateY(0deg) scale(1);opacity:1}
+ 35%{transform:perspective(1000px) rotateY(260deg) scale(1.08);opacity:1}
+ 70%{transform:perspective(1000px) rotateY(540deg) scale(1.24);opacity:1}
+ 85%{transform:perspective(1000px) rotateY(650deg) scale(1.36);opacity:.65}
+ 100%{transform:perspective(1000px) rotateY(720deg) scale(1.45);opacity:0}
 }
 
 /* Modale / détail du morceau */
