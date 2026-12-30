@@ -451,6 +451,36 @@ function titreObjet(o){
  return (o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Sans titre").trim();
 }
 
+ function animerPuisOuvrirSon(btn,o,cat){
+ const rect=btn.getBoundingClientRect();
+ const clone=btn.cloneNode(true);
+ clone.style.cssText=`
+  position:fixed;left:${rect.left}px;top:${rect.top}px;
+  width:${rect.width}px;height:${rect.height}px;margin:0;z-index:60;
+  transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .2s ease .34s;
+  transform-origin:center center;pointer-events:none
+ `;
+ document.body.append(clone);
+ btn.style.opacity="0";
+
+ const targetW=Math.min(560,innerWidth-36);
+ const targetH=Math.min(420,innerHeight*.7);
+ const dx=(innerWidth/2)-(rect.left+rect.width/2);
+ const dy=(innerHeight/2)-(rect.top+rect.height/2);
+ const sx=targetW/rect.width;
+ const sy=targetH/rect.height;
+
+ requestAnimationFrame(()=>{
+  clone.style.transform=`translate(${dx}px,${dy}px) scale(${sx},${sy}) rotateY(180deg)`;
+ });
+
+ setTimeout(()=>{
+  clone.remove();
+  btn.style.opacity="";
+  ouvrirDetailSon(o,cat);
+ },490);
+}
+
 function ouvrirDetailSon(o,cat){
  document.querySelector(".son-modal-backdrop")?.remove();
  const theme=themePlaneteEra(o.era);
