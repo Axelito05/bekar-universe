@@ -51,6 +51,7 @@ body.planete-active #fond-univers .voile{opacity:1}
 .medias-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media (max-width:720px){.medias-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.medias-grid{grid-template-columns:1fr}}
+ 
 .media-tuile,.ligne{position:relative;overflow:hidden}
 .media-tuile{
  --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 80%);
@@ -95,6 +96,7 @@ body.planete-active #fond-univers .voile{opacity:1}
 .media-player{margin-top:auto;position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#070614;border:1px solid #ffffff1a}
 .media-player iframe,.media-player video{width:100%;height:100%;border:0;display:block}
 .media-tuile:has(iframe[src*="instagram.com"]) .media-player{aspect-ratio:9/14;max-height:420px}
+ 
 /* Uniquement Clips, Interviews, Vidéos quand ils ont un thème d'ère (hors Galaxie / planète) */
 .media-tuile[data-cat="Clips"][data-era-cle="briques-rouges"],
 .media-tuile[data-cat="Clips"][data-era-cle="briques-rouges"] small,
@@ -127,6 +129,67 @@ body.planete-active #fond-univers .voile{opacity:1}
 
 /* Le titre principal reste toujours blanc, quelle que soit la tuile */
 .media-tuile strong{color:#fff !important}
+ /* Grille & tuiles compactes pour la page Sons */
+.sons-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.sons-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.sons-grid{grid-template-columns:1fr}}
+
+.son-tuile{
+ position:relative;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ min-height:124px;padding:18px 16px;border-radius:16px;
+ border:1px solid var(--bord-ere,#ffffff26);
+ background:var(--fond-ere,linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 80%));
+ color:#fff;font:inherit;cursor:pointer;
+ transform-origin:center center;
+ transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease
+}
+.son-tuile > *{position:relative;z-index:1}
+.son-tuile strong{font-family:Unbounded,sans-serif;font-size:14px;line-height:1.35;color:#fff}
+.son-tuile:hover{transform:translateY(-3px);border-color:var(--or);box-shadow:0 10px 26px #0006}
+.son-tuile.est-constellation{
+ --fond-ere:linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%);
+ --bord-ere:#6f7ee833
+}
+
+/* Animation rotation + zoom avant ouverture du détail */
+.son-tuile.ouverture{
+ z-index:20;pointer-events:none;
+ animation:sonTourZoom .58s cubic-bezier(.22,1,.36,1) forwards
+}
+@keyframes sonTourZoom{
+ 0%{transform:perspective(900px) rotate(0deg) rotateY(0deg) scale(1);opacity:1}
+ 65%{transform:perspective(900px) rotate(180deg) rotateY(90deg) scale(1.22);opacity:1}
+ 100%{transform:perspective(900px) rotate(360deg) rotateY(180deg) scale(1.45);opacity:0}
+}
+
+/* Modale / détail du morceau */
+.son-modal-backdrop{
+ position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;
+ background:#070614c9;backdrop-filter:blur(8px);
+ animation:fadeIn .22s ease
+}
+.son-modal{
+ position:relative;overflow:hidden;width:min(560px,100%);max-height:85vh;overflow-y:auto;
+ border-radius:20px;padding:24px;color:var(--lait);
+ border:1px solid #ffffff2e;background:#120f2e;
+ box-shadow:0 24px 60px #000a;
+ animation:modalEntree .32s cubic-bezier(.22,1,.36,1)
+}
+.son-modal > *{position:relative;z-index:1}
+.son-modal h2{margin:0 36px 10px 0;font-size:20px;color:#fff}
+.son-modal .son-era{display:inline-block;margin-bottom:14px;padding:4px 10px;border-radius:999px;background:#00000044;font-size:12px;color:var(--or)}
+.son-modal dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 18px;font-size:14px}
+.son-modal dt{color:var(--brume);font-weight:600}
+.son-modal dd{margin:0;white-space:pre-line}
+.son-modal .liens-ext{display:flex;flex-wrap:wrap;gap:10px}
+.son-modal .liens-ext a{color:var(--or);font-weight:600}
+.son-fermer{
+ position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;
+ border:1px solid #ffffff33;background:#0c0a1dcc;color:#fff;font-size:18px;cursor:pointer
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalEntree{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .media-poster{width:100%;height:100%;padding:0;border:0;background:transparent;color:var(--lait);cursor:pointer;position:relative;display:grid;place-items:center}
 .media-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
 .media-poster span{position:relative;z-index:1;padding:8px 14px;border-radius:999px;background:#0c0a1dcc;border:1px solid var(--or);font-weight:600;font-size:13px}
@@ -137,6 +200,7 @@ body.planete-active #fond-univers .voile{opacity:1}
 <nav id="menu"></nav>
 <main id="page">Chargement de l’univers…</main>
 <script>
+
 // COLLE ICI les liens CSV publiés, entre les guillemets
 const LIENS={
  Released:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSSoVR2iekEC1WYNIYdCpKuA1SozGp-TgaZEmsBk1LT1FZE5ldKWvpImlJFB1Hj8hULYZvSUo8ThBes/pub?gid=1382323636&single=true&output=csv",
@@ -373,6 +437,94 @@ function zoomerVersPlanete(lien,ere,couleur){
  p.classList.add("sortie");
  setTimeout(()=>{location.hash=lien.getAttribute("href")},240);
 }
+
+function titreObjet(o){
+ return (o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Sans titre").trim();
+}
+
+function ouvrirDetailSon(o,cat){
+ document.querySelector(".son-modal-backdrop")?.remove();
+ const theme=themePlaneteEra(o.era);
+ const backdrop=el("div","",{class:"son-modal-backdrop",role:"dialog","aria-modal":"true"});
+ const card=el("article","",{class:"son-modal"});
+ if(theme.constellation){
+  card.classList.add("est-constellation");
+  card.style.background="linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%)";
+ }else{
+  card.style.background=theme.fond;
+  if(theme.svg){
+   const bg=el("span","",{class:"fond-ere-svg","aria-hidden":"true"});
+   bg.style.backgroundImage=`url("${theme.svg}")`;
+   card.prepend(bg);
+  }
+ }
+
+ const fermer=el("button","×",{type:"button",class:"son-fermer","aria-label":"Fermer"});
+ const detruire=()=>{backdrop.remove();document.removeEventListener("keydown",onKey)};
+ const onKey=e=>{if(e.key==="Escape")detruire()};
+ fermer.onclick=detruire;
+ backdrop.onclick=e=>{if(e.target===backdrop)detruire()};
+ document.addEventListener("keydown",onKey);
+
+ card.append(fermer,el("h2",titreObjet(o)));
+ if(o.era)card.append(el("span",o.era,{class:"son-era"}));
+
+ const infos=Object.entries(o).filter(([k,v])=>v&&!["era","Era","Nom","Name","Nom vidéo","Titre"].includes(k)&&!/^https?:\/\//.test(v));
+ if(infos.length){
+  const dl=el("dl");
+  infos.forEach(([k,v])=>{dl.append(el("dt",k),el("dd",v))});
+  card.append(dl);
+ }
+
+ const liens=Object.entries(o).filter(([,v])=>/^https?:\/\//.test(v)&&!/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
+ if(liens.length){
+  const box=el("div","",{class:"liens-ext"});
+  liens.forEach(([k,v])=>box.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
+  card.append(box);
+  const mediaEntry=liens.find(([,v])=>parseMediaUrl(v));
+  if(mediaEntry)card.append(creerPlayer(mediaEntry[1]));
+ }
+
+ backdrop.append(card);
+ document.body.append(backdrop);
+}
+
+function tuileSon(o,cat){
+ const theme=themePlaneteEra(o.era);
+ const btn=el("button","",{type:"button",class:"son-tuile"});
+ if(theme.constellation){
+  btn.classList.add("est-constellation");
+ }else{
+  if(theme.cle)btn.dataset.eraCle=theme.cle;
+  if(theme.fond)btn.style.setProperty("--fond-ere",theme.fond);
+  if(theme.svg){
+   const bg=el("span","",{class:"fond-ere-svg","aria-hidden":"true"});
+   bg.style.backgroundImage=`url("${theme.svg}")`;
+   btn.prepend(bg);
+  }
+ }
+ // Uniquement le titre du morceau
+ btn.append(el("strong",titreObjet(o)));
+
+ btn.onclick=()=>{
+  if(btn.classList.contains("ouverture"))return;
+  btn.classList.add("ouverture");
+  setTimeout(()=>{
+   btn.classList.remove("ouverture");
+   ouvrirDetailSon(o,cat);
+  },540);
+ };
+ return btn;
+}
+
+function rendrePageSons(zone){
+ // Uniquement Released et Unreleased de la page Sons (pas les tracklists d'albums dans la Galaxie)
+ const items=["Released","Unreleased"].flatMap(c=>(data[c]||[]).map(o=>({o,c})));
+ if(!items.length){zone.append(el("p","Aucun son disponible pour le moment."));return}
+ const grid=el("div","",{class:"sons-grid"});
+ items.forEach(({o,c})=>grid.append(tuileSon(o,c)));
+ zone.append(grid);
+}
  
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
@@ -436,15 +588,15 @@ function zoomerVersPlanete(lien,ere,couleur){
   const zone=el("div");
   listeMedias(zone,["Clips"],()=>true,true,true);
   p.append(zone);
+ }else if(vue=="sons"){
+  appliquerAmbiance(null);
+  p.append(el("h1","Sons"));
+  const zone=el("div");
+  rendrePageSons(zone);
+  p.append(zone);
  }else{
   appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));
-  if(vue=="sons"){
-   const zone=el("div");
-   rendreAlbumsOuListe(zone,cats,()=>true,true,true);
-   p.append(zone);
-  }else{
-   liste(p,cats,()=>true,true,true);
-  }
+  liste(p,cats,()=>true,true,true);
  }
  scrollTo(0,0)}
 
