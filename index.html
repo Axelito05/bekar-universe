@@ -213,6 +213,131 @@ const LIENS={
 };
 
 const PAGES={galaxie:["Galaxie"],sons:["Sons","Released","Unreleased"],clips:["Clips","Clips"],visuels:["Visuels","Visuels"],medias:["Interviews et vidéos","Interviews","Vidéos"],certifs:["Certifications","Certifications"],recherche:["Recherche",...Object.keys(LIENS)]};
+const TRACKLISTS_ORDRE = {
+  "boreal": [
+    "800",
+    "Tela",
+    "La mort a du gout",
+    "Potion magique",
+    "Sapologie",
+    "Sucre",
+    "Byebye",
+    "Noir & bleu",
+    "Seattle",
+    "Fe",
+    "Septieme jour",
+    "Un oeil sur le monde"
+  ],
+  "briques rouges": [
+    "B.E",
+    "Maux de tete",
+    "Aleas",
+    "Zou",
+    "Boite a gants",
+    "Interlude",
+    "Briques rouges",
+    "Hal & Malcolm",
+    "Kid Cudi",
+    "Les oiseaux chantent",
+    "En principe",
+    "Tiekar",
+    "Soleil s'allume",
+    "Bulle",
+    "Anxiolytique",
+    "Vagabond",
+    "Destinee",
+    "Avant ca"
+  ],
+  "mira": [
+    "Opinel",
+    "Mon coeur et ma tete",
+    "2 gouttes d'eau",
+    "J'roule",
+    "Regard froid",
+    "Soleil de plomb",
+    "Fenetre sur mer",
+    "Yamamoto",
+    "Un jour"
+  ],
+  "mirasierra": [
+    "Avalanche",
+    "Magenta",
+    "La branche",
+    "59db",
+    "DEHORS",
+    "Un matelas sur le sol",
+    "Le film de ma vie",
+    "Aparte",
+    "Sur un banc du quartier..."
+  ],
+  "plus fort que l'orage": [
+    "A minuit",
+    "Triste",
+    "Sans la pluie",
+    "Fisheye",
+    "Entre 4 murs",
+    "Traverse la ville",
+    "Les secondes...",
+    "Tout s'eteint",
+    "Razorlight",
+    "Coloris",
+    "Pieces detachees",
+    "fichier/tnf.mp3",
+    "Noir Gotham",
+    "Eric Koston",
+    "Vide sentimental",
+    "Effet mer",
+    "Au-dessus d'un Airbus"
+  ],
+  "plus fort": [
+    "Quelqu'un",
+    "Finalement",
+    "Papillon",
+    "S line",
+    "Il existe un endroit",
+    "Robotise",
+    "Plus fort",
+    "Skit Interstellar",
+    "5.9.3",
+    "Hoodie",
+    "Brule dans le silence",
+    "Unique",
+    "2000's"
+  ],
+  "alba": [
+    "L'orchestre",
+    "L'inconnue",
+    "Quand il neigeait encore",
+    "Laponie",
+    "Hatem",
+    "400 pas",
+    "Hiver",
+    "Au ralenti",
+    "Orange",
+    "Saisons",
+    "Pas du tout",
+    "Tourmente",
+    "Vont-ils s'entendre ?",
+    "Bateau ivre",
+    "2K17",
+    "L'aube"
+  ],
+  "alba, l'heure bleue": [
+    "Mauvais film",
+    "10 000 fois",
+    "Etincelles",
+    "HLM III",
+    "Noir pour demain",
+    "Beautiful",
+    "Rien pour la lune",
+    "Juste en face",
+    "Dunes & Icebergs",
+    "Ecstasy",
+    "Les parents des autres",
+    "D'Aulnay a Roubaix",
+    "Partons heureux"
+  ]
+};
 const COULEURS=["#5b8cff","#d9573f","#3fbf9f","#b46cf0","#e8a33d","#e0609a"];
 let data={},eres=[],demo=false,erreurs=[];
 
@@ -237,6 +362,32 @@ function lignes(nom,csv){const [tete,...corps]=lireCSV(csv);
 
 const el=(tag,texte,attr={})=>{const e=document.createElement(tag);if(texte)e.textContent=texte;for(const k in attr)e.setAttribute(k,attr[k]);return e};
 
+function normaliserTitrePiste(texte) {
+  return (texte || "")
+    .replace(/\((?:feat|ft|featuring|prod)\.?[^)]*\)/gi, "") // retire (ft. ...), (feat. ...), (prod ...)
+    .replace(/\[[^\]]*\]/g, "")                               // retire d'éventuels crochets résiduels
+    .replace(/[’']/g, "'")
+    .replace(/œ/g, "oe").replace(/æ/g, "ae")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function trouverCleTracklist(era) {
+  const n = normaliserTitrePiste(era);
+  if (TRACKLISTS_ORDRE[n]) return n;
+
+  // Correspondances souples si l'ère CSV a un préfixe/suffixe (ex. "Après Plus Fort Que l'Orage")
+  if (n.includes("alba") && n.includes("heure bleue")) return "alba, l'heure bleue";
+  if (n.includes("plus fort que l'orage")) return "plus fort que l'orage";
+  if (/\bplus fort\b/.test(n) && !n.includes("orage")) return "plus fort";
+  if (/\balba\b/.test(n) && !n.includes("heure bleue")) return "alba";
+
+  return Object.keys(TRACKLISTS_ORDRE).find(cle => n.includes(cle)) || null;
+}
+ 
 function themePlaneteEra(era){
  const propre=(era||"").trim();
  const estConstellation=!propre||/^(avant|après)\b/i.test(propre);
@@ -579,15 +730,16 @@ function tuileReleased(o){
 }
 
 function rendrePageSons(zone){
- const base=filtrerReeditionsReleased(data.Released||[]);
+ const base=typeof filtrerReeditionsReleased==="function"
+  ? filtrerReeditionsReleased(data.Released||[])
+  : (data.Released||[]);
+
  if(!base.length){
   zone.append(el("p","Aucun son disponible pour le moment."));
   return;
  }
 
- const {ordresParProjet}=extraireOrdreTracklists();
-
- // Regroupe par ère en conservant l'ordre d'apparition des ères dans eres / base
+ // Regroupe les morceaux de Released par ère
  const parEre=new Map();
  for(const o of base){
   const ere=(o.era||"Autres").trim()||"Autres";
@@ -595,33 +747,24 @@ function rendrePageSons(zone){
   parEre.get(ere).push(o);
  }
 
+ // Conserve l'ordre des ères défini dans `eres`, puis ajoute celles qui n'y seraient pas
  const ordresEres=eres.length
   ? [...eres.filter(e=>parEre.has(e)),...[...parEre.keys()].filter(e=>!eres.includes(e))]
   : [...parEre.keys()];
 
  ordresEres.forEach((ere,index)=>{
-  const morceaux=[...parEre.get(ere)];
-  const ereCle=normaliserCle(ere);
-  const mapOrdre=ordresParProjet.get(ereCle)
-   || (ereCle==="plus fort" ? ordresParProjet.get("plus fort que l orage") : null)
-   || (/alba.*heure bleue/.test(ereCle) ? ordresParProjet.get("alba") : null);
-
-  if(mapOrdre&&mapOrdre.size){
-   morceaux.sort((a,b)=>{
-    const ta=normaliserCle(analyserTitreReleased?analyserTitreReleased(a).titre:(a.Nom||""));
-    const tb=normaliserCle(analyserTitreReleased?analyserTitreReleased(b).titre:(b.Nom||""));
-    const ia=mapOrdre.has(ta)?mapOrdre.get(ta):Number.MAX_SAFE_INTEGER;
-    const ib=mapOrdre.has(tb)?mapOrdre.get(tb):Number.MAX_SAFE_INTEGER;
-    return ia!==ib ? ia-ib : 0;
-   });
-  }
+  const morceauxTries=trierMorceauxParTracklist(parEre.get(ere),ere);
 
   const section=el("section","",{class:"son-ere-section"});
   section.append(el("h2",ere,{class:"son-ere-titre"}));
 
   const grid=el("div","",{class:"sons-grid"});
-  morceaux.forEach(o=>{
-   grid.append(typeof tuileReleased==="function" ? tuileReleased(o) : fiche(o,"Released",false,themePlaneteEra(o.era)));
+  morceauxTries.forEach(o=>{
+   grid.append(
+    typeof tuileReleased==="function"
+     ? tuileReleased(o)
+     : fiche(o,"Released",false,themePlaneteEra(o.era))
+   );
   });
   section.append(grid);
 
@@ -721,6 +864,30 @@ function filtrerReeditionsReleased(items){
   }
   return true;
  });
+}
+
+function trierMorceauxParTracklist(morceaux, era) {
+  const cle = trouverCleTracklist(era);
+  if (!cle) return morceaux;
+
+  const ordre = TRACKLISTS_ORDRE[cle];
+  const indexParTitre = new Map(
+    ordre.map((titre, idx) => [normaliserTitrePiste(titre), idx])
+  );
+
+  return morceaux
+    .map((item, ordreInitial) => {
+      const brut = typeof analyserTitreReleased === "function"
+        ? analyserTitreReleased(item).titre
+        : (item.Nom || item.Name || item["Nom vidéo"] || item.Titre || "");
+      const cleTitre = normaliserTitrePiste(brut);
+      const rang = indexParTitre.has(cleTitre)
+        ? indexParTitre.get(cleTitre)
+        : Number.MAX_SAFE_INTEGER;
+      return { item, rang, ordreInitial };
+    })
+    .sort((a, b) => (a.rang - b.rang) || (a.ordreInitial - b.ordreInitial))
+    .map(entry => entry.item);
 }
  
  function afficher(){
