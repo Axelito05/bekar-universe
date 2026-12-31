@@ -795,27 +795,47 @@ function ouvrirDetailReleased(o){
 
  const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
 
- if(geniusUrl||plateformes.length){
+  if(geniusUrl||plateformes.length){
   const actions=el("div","",{class:"son-actions"});
 
   if(geniusUrl){
- const g=el("a","",{href:geniusUrl,target:"_blank",rel:"noopener",class:"son-icone-btn","aria-label":"Voir sur Genius",title:"Genius"});
- const img=el("img","",{src:"Genius_logo.ico",alt:"",class:"icone-genius",width:"18",height:"18"});
- g.append(img,el("span","Genius"));
- actions.append(g);
-}
-  
+   const g=el("a","",{href:geniusUrl,target:"_blank",rel:"noopener",class:"son-icone-btn","aria-label":"Voir sur Genius",title:"Genius"});
+   const img=el("img","",{src:"Genius_logo.ico",alt:"",class:"icone-genius",width:"18",height:"18"});
+   g.append(img,el("span","Genius"));
+   actions.append(g);
+  }
+
   if(plateformes.length){
-   const btnMusique=el("button","",{type:"button",class:"son-icone-btn","aria-expanded":"false","aria-label":"Choisir une plateforme d'écoute",title:"Écouter"});
+   const btnMusique=el("button","",{type:"button",class:"son-icone-btn","aria-expanded":"false",title:"Écouter"});
    btnMusique.append(creerBoutonSvg(ICONES_APPS.musique,"Écouter"),el("span","Écouter"));
 
-   
+   const voile=el("div","",{class:"son-ecoute-overlay"});
+   const menu=el("div","",{class:"son-menu-ecoute",role:"dialog","aria-label":"Écouter sur"});
+   const entete=el("div","",{class:"son-menu-ecoute-titre"});
+   const croix=el("button","×",{type:"button",class:"son-menu-ecoute-fermer","aria-label":"Fermer la liste"});
+   entete.append(el("span","Écouter sur"),croix);
+   menu.append(entete);
+   plateformes.forEach(p=>{
+    const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien"});
+    a.append(creerBoutonSvg(ICONES_APPS[p.cle],p.nom),el("span",p.nom));
+    menu.append(a);
+   });
+   voile.append(menu);
+   backdrop.append(voile);
+
+   const basculer=ouvert=>{
+    voile.classList.toggle("ouvert",ouvert);
+    btnMusique.setAttribute("aria-expanded",String(ouvert));
+   };
+   btnMusique.onclick=()=>basculer(true);
+   croix.onclick=()=>basculer(false);
+   voile.onclick=e=>{if(e.target===voile)basculer(false)};
+
+   actions.append(btnMusique);
   }
 
   card.append(actions);
  }
-
- const liens=Object.entries(o).filter(([k,v])=>/^https?:\/\//.test(v)&&!clesConsommees.has(k)&&!/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
  if(liens.length){
   const box=el("div","",{class:"liens-ext"});
   liens.forEach(([k,v])=>box.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
