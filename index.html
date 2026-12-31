@@ -136,6 +136,21 @@ body.planete-active #fond-univers .voile{opacity:1}
 @media (max-width:720px){.sons-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.sons-grid{grid-template-columns:1fr}}
 
+/* Groupement par ère dans Sons */
+.son-ere-section{margin-bottom:28px}
+.son-ere-titre{
+ margin:0 0 12px;
+ font-size:17px;
+ color:var(--lait);
+ letter-spacing:.02em
+}
+.son-ere-separateur{
+ height:2px;
+ margin-top:22px;
+ border-radius:999px;
+ background:linear-gradient(90deg,var(--or),#ffffff38 65%,transparent)
+}
+ 
 .son-tuile{
  position:relative;overflow:hidden;
  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
@@ -564,24 +579,148 @@ function tuileReleased(o){
 }
 
 function rendrePageSons(zone){
- const released=data.Released||[];
- const unreleased=data.Unreleased||[];
+ const base=filtrerReeditionsReleased(data.Released||[]);
+ if(!base.length){
+  zone.append(el("p","Aucun son disponible pour le moment."));
+  return;
+ }
 
- if(released.length){
-  zone.append(el("h2","Released"));
+ const {ordresParProjet}=extraireOrdreTracklists();
+
+ // Regroupe par ère en conservant l'ordre d'apparition des ères dans eres / base
+ const parEre=new Map();
+ for(const o of base){
+  const ere=(o.era||"Autres").trim()||"Autres";
+  if(!parEre.has(ere))parEre.set(ere,[]);
+  parEre.get(ere).push(o);
+ }
+
+ const ordresEres=eres.length
+  ? [...eres.filter(e=>parEre.has(e)),...[...parEre.keys()].filter(e=>!eres.includes(e))]
+  : [...parEre.keys()];
+
+ ordresEres.forEach((ere,index)=>{
+  const morceaux=[...parEre.get(ere)];
+  const ereCle=normaliserCle(ere);
+  const mapOrdre=ordresParProjet.get(ereCle)
+   || (ereCle==="plus fort" ? ordresParProjet.get("plus fort que l orage") : null)
+   || (/alba.*heure bleue/.test(ereCle) ? ordresParProjet.get("alba") : null);
+
+  if(mapOrdre&&mapOrdre.size){
+   morceaux.sort((a,b)=>{
+    const ta=normaliserCle(analyserTitreReleased?analyserTitreReleased(a).titre:(a.Nom||""));
+    const tb=normaliserCle(analyserTitreReleased?analyserTitreReleased(b).titre:(b.Nom||""));
+    const ia=mapOrdre.has(ta)?mapOrdre.get(ta):Number.MAX_SAFE_INTEGER;
+    const ib=mapOrdre.has(tb)?mapOrdre.get(tb):Number.MAX_SAFE_INTEGER;
+    return ia!==ib ? ia-ib : 0;
+   });
+  }
+
+  const section=el("section","",{class:"son-ere-section"});
+  section.append(el("h2",ere,{class:"son-ere-titre"}));
+
   const grid=el("div","",{class:"sons-grid"});
-  released.forEach(o=>grid.append(tuileReleased(o)));
-  zone.append(grid);
+  morceaux.forEach(o=>{
+   grid.append(typeof tuileReleased==="function" ? tuileReleased(o) : fiche(o,"Released",false,themePlaneteEra(o.era)));
+  });
+  section.append(grid);
+
+  if(index<ordresEres.length-1){
+   section.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
+  }
+  zone.append(section);
+ });
+}
+
+function normaliserCle(s){
+ return (s||"")
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/\p{Diacritic}/gu,"")
+  .replace(/[^a-z0-9]+/g," ")
+  .trim();
+}
+
+function extraireOrdreTracklists(){
+ const raw=data.Tracklists||[];
+ // Regroupe les lignes par bloc/tracklist consécutif (ou par nom d'album)
+ const groupes=[];
+ let courant=null;
+
+ for(const o of raw){
+  const label=(o.era||o.Album||o.Nom||"").trim();
+  const cle=normaliserCle(label);
+  if(!courant||courant.cle!==cle){
+   courant={label,cle,pistes:[]};
+   groupes.push(courant);
+  }
+  const titrePiste=normaliserCle(
+   analyserTitreReleased ? analyserTitreReleased(o).titre : (o.Nom||o.Name||o.Titre||"")
+  );
+  if(titrePiste)courant.pistes.push(titrePiste);
  }
 
- if(unreleased.length){
-  zone.append(el("h2","Unreleased"));
-  liste(zone,["Unreleased"],()=>true,true,true);
+ // Cas spécifique : "Plus fort que l'orage" -> garder la 2e occurrence (17 pistes si présente)
+ const groupesOrage=groupes.filter(g=>/plus fort que l orage/.test(g.cle));
+ let tracklistOrage=null;
+ if(groupesOrage.length>=2){
+  const parTaille=groupesOrage.find(g=>g.pistes.length===17);
+  tracklistOrage=parTaille||groupesOrage[1];
+ }else if(groupesOrage.length===1){
+  tracklistOrage=groupesOrage[0];
  }
 
- if(!released.length&&!unreleased.length){
-  zone.append(el("p","Rien à afficher ici pour le moment."));
+ // Table : clé d'ère/projet -> Map(titreNormalise -> index)
+ const ordresParProjet=new Map();
+ for(const g of groupes){
+  if(/plus fort que l orage/.test(g.cle))continue;
+  const map=new Map();
+  g.pistes.forEach((p,i)=>{if(!map.has(p))map.set(p,i)});
+  ordresParProjet.set(g.cle,map);
  }
+ if(tracklistOrage){
+  const map=new Map();
+  tracklistOrage.pistes.forEach((p,i)=>{if(!map.has(p))map.set(p,i)});
+  ordresParProjet.set("plus fort que l orage",map);
+ }
+
+ return {ordresParProjet,tracklistOrage};
+}
+
+function filtrerReeditionsReleased(items){
+ const titresParEre=new Map();
+ const titreNet=o=>{
+  const brut=typeof analyserTitreReleased==="function"
+   ? analyserTitreReleased(o).titre
+   : (o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"");
+  return normaliserCle(brut);
+ };
+
+ // Indexe d'abord les morceaux des versions originales
+ for(const o of items){
+  const ereCle=normaliserCle(o.era);
+  const t=titreNet(o);
+  if(!t)continue;
+  if(!titresParEre.has(ereCle))titresParEre.set(ereCle,new Set());
+  titresParEre.get(ereCle).add(t);
+ }
+
+ const estDoublonOrigine=(o,clesOrigines)=>{
+  const t=titreNet(o);
+  if(!t)return false;
+  return clesOrigines.some(c=>titresParEre.get(c)?.has(t));
+ };
+
+ return items.filter(o=>{
+  const ereCle=normaliserCle(o.era);
+  if(ereCle==="plus fort"||/^plus fort\b/.test(ereCle)&&!/orage/.test(ereCle)){
+   return !estDoublonOrigine(o,["plus fort que l orage"]);
+  }
+  if(/alba.*heure bleue|l heure bleue.*alba/.test(ereCle)){
+   return !estDoublonOrigine(o,["alba"]);
+  }
+  return true;
+ });
 }
  
  function afficher(){
