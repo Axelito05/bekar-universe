@@ -193,6 +193,32 @@ body.planete-active #fond-univers .voile{opacity:1}
  position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;
  border:1px solid #ffffff33;background:#0c0a1dcc;color:#fff;font-size:18px;cursor:pointer
 }
+/* Actions Genius + menu plateformes dans la modale */
+.son-actions{
+ display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+ margin:12px 0 14px;position:relative
+}
+.son-icone-btn{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ height:40px;padding:0 14px;border-radius:999px;
+ border:1px solid #ffffff30;background:#0c0a1dcc;color:var(--lait);
+ font:600 13px/1 Figtree,sans-serif;text-decoration:none;cursor:pointer
+}
+.son-icone-btn:hover{border-color:var(--or);color:var(--or)}
+.son-icone-btn svg{width:18px;height:18px;flex:none}
+.son-menu-ecoute{
+ display:none;flex-direction:column;gap:4px;
+ position:absolute;top:48px;left:0;z-index:20;min-width:220px;
+ padding:8px;border-radius:14px;
+ background:#0d0b24f5;border:1px solid #ffffff33;box-shadow:0 14px 34px #000a
+}
+.son-menu-ecoute.ouvert{display:flex}
+.son-plateforme-lien{
+ display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;
+ color:var(--lait);text-decoration:none;font-size:13px;font-weight:600
+}
+.son-plateforme-lien:hover{background:var(--voile);color:var(--or)}
+.son-plateforme-lien svg{width:18px;height:18px;flex:none}
 </style>
 </head>
 <body>
@@ -630,6 +656,49 @@ function zoomerVersPlanete(lien,ere,couleur){
  };
 }
 
+const ICONES_APPS={
+ genius:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-2.2A7.8 7.8 0 1 1 12 4.2V2zm0 4.6A5.4 5.4 0 1 0 17.4 12H12V6.6z"/></svg>`,
+ musique:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+ spotify:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10" opacity=".2"/><path d="M7 9.5c3.5-1 7.5-.7 10.6 1.1M8.2 12.6c2.8-.8 6-.5 8.5 1M9.4 15.6c2-.5 4.4-.3 6.2.7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+ deezer:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="14" width="3" height="6" rx="1"/><rect x="8.5" y="11" width="3" height="9" rx="1"/><rect x="14" y="7" width="3" height="13" rx="1"/><rect x="19.5" y="4" width="3" height="16" rx="1"/></svg>`,
+ youtube:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8zM10 15.2V8.8l5.5 3.2L10 15.2z"/></svg>`,
+ apple:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1 0 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.3-.9-2.3-2.7zM14.3 6.3c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg>`
+};
+
+const PLATEFORMES_ECOUTE=[
+ {cle:"spotify",nom:"Spotify",test:(k,v)=>/spotify/i.test(k)||/open\.spotify\.com|spotify\.com/i.test(v)},
+ {cle:"deezer",nom:"Deezer",test:(k,v)=>/deezer/i.test(k)||/deezer\.com/i.test(v)},
+ {cle:"youtube",nom:"YouTube",test:(k,v)=>/youtube|yt/i.test(k)||/youtube\.com|youtu\.be/i.test(v)},
+ {cle:"apple",nom:"Apple Music",test:(k,v)=>/apple/i.test(k)||/music\.apple\.com/i.test(v)}
+];
+
+function extraireLiensSpeciaux(o){
+ let geniusUrl="";
+ const plateformes=[];
+ const clesConsommees=new Set();
+
+ for(const [k,v] of Object.entries(o)){
+  if(!/^https?:\/\//.test(v))continue;
+  if(!geniusUrl&&(/genius/i.test(k)||/genius\.com/i.test(v))){
+   geniusUrl=v;
+   clesConsommees.add(k);
+   continue;
+  }
+  const plat=PLATEFORMES_ECOUTE.find(p=>p.test(k,v));
+  if(plat&&!plateformes.some(x=>x.cle===plat.cle)){
+   plateformes.push({...plat,url:v});
+   clesConsommees.add(k);
+  }
+ }
+ return {geniusUrl,plateformes,clesConsommees};
+}
+
+function creerBoutonSvg(svgHtml,label){
+ const span=el("span","",{class:"son-svg-wrap"});
+ span.innerHTML=svgHtml;
+ return span;
+}
+ 
 function ouvrirDetailReleased(o){
  document.querySelector(".son-modal-backdrop")?.remove();
  const {titre,feats,compos}=analyserTitreReleased(o);
@@ -666,7 +735,7 @@ function ouvrirDetailReleased(o){
 
  const clesExclues=new Set([
   "era","Era","Nom","Name","Nom vidéo","Titre",
-  "Prod","Compositeur","Compositeur(s)","Producteur","Beatmaker",
+  "Prod","Compositeur","Compositeur(s)","Producteur","Beatmaker","instru",
   "Feat","Featuring","Feat."
  ]);
  if(cleAlbum)clesExclues.add(cleAlbum);
@@ -693,25 +762,62 @@ function ouvrirDetailReleased(o){
   card.append(dl);
  }
 
- const liens=Object.entries(o).filter(([,v])=>/^https?:\/\//.test(v)&&!/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
+ const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
+
+ if(geniusUrl||plateformes.length){
+  const actions=el("div","",{class:"son-actions"});
+
+  if(geniusUrl){
+   const g=el("a","",{href:geniusUrl,target:"_blank",rel:"noopener",class:"son-icone-btn","aria-label":"Voir sur Genius",title:"Genius"});
+   g.append(creerBoutonSvg(ICONES_APPS.genius,"Genius"),el("span","Genius"));
+   actions.append(g);
+  }
+
+  if(plateformes.length){
+   const btnMusique=el("button","",{type:"button",class:"son-icone-btn","aria-expanded":"false","aria-label":"Choisir une plateforme d'écoute",title:"Écouter"});
+   btnMusique.append(creerBoutonSvg(ICONES_APPS.musique,"Écouter"),el("span","Écouter"));
+
+   const menu=el("div","",{class:"son-menu-ecoute",role:"menu"});
+   plateformes.forEach(p=>{
+    const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien",role:"menuitem"});
+    a.append(creerBoutonSvg(ICONES_APPS[p.cle],p.nom),el("span",p.nom));
+    menu.append(a);
+   });
+
+   btnMusique.onclick=(ev)=>{
+    ev.stopPropagation();
+    const ouvert=menu.classList.toggle("ouvert");
+    btnMusique.setAttribute("aria-expanded",String(ouvert));
+   };
+   card.addEventListener("click",()=>{
+    menu.classList.remove("ouvert");
+    btnMusique.setAttribute("aria-expanded","false");
+   });
+
+   actions.append(btnMusique,menu);
+  }
+
+  card.append(actions);
+ }
+
+ const liens=Object.entries(o).filter(([k,v])=>/^https?:\/\//.test(v)&&!clesConsommees.has(k)&&!/(?:^|\/\/)(?:[\w-]+\.)?tiktok\.com\//i.test(v));
  if(liens.length){
   const box=el("div","",{class:"liens-ext"});
   liens.forEach(([k,v])=>box.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
   card.append(box);
-  const mediaEntry=liens.find(([,v])=>parseMediaUrl(v));
-  if(mediaEntry)card.append(creerPlayer(mediaEntry[1]));
  }
+ const mediaEntry=Object.entries(o).find(([,v])=>/^https?:\/\//.test(v)&&parseMediaUrl(v));
+ if(mediaEntry)card.append(creerPlayer(mediaEntry[1]));
 
  backdrop.append(card);
  document.body.append(backdrop);
-}
 
-function tuileReleased(o){
+function tuileReleased(o,opts={}){
  const {titre,feats}=analyserTitreReleased(o);
  const theme=themePlaneteEra(o.era);
  const btn=el("button","",{type:"button",class:"son-tuile"});
 
- if(theme.constellation){
+ if(opts.fondGenerique||theme.constellation){
   btn.classList.add("est-constellation");
  }else{
   if(theme.cle)btn.dataset.eraCle=theme.cle;
@@ -729,6 +835,16 @@ function tuileReleased(o){
  return btn;
 }
 
+function rendreReleasedPlanete(zone,items){
+ if(!items.length){
+  zone.append(el("p","Rien à afficher ici pour le moment."));
+  return;
+ }
+ const grid=el("div","",{class:"sons-grid"});
+ items.forEach(o=>grid.append(tuileReleased(o,{fondGenerique:true})));
+ zone.append(grid);
+} 
+ 
 function rendrePageSons(zone){
  const base=typeof filtrerReeditionsReleased==="function"
   ? filtrerReeditionsReleased(data.Released||[])
@@ -920,7 +1036,11 @@ function trierMorceauxParTracklist(morceaux, era) {
   if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
   const zones=el("div","",{class:"zones-grid"}),contenu=el("div","",{class:"zone-contenu"});
   let active=cats[0];
-  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();const f=o=>(o.era||"").trim()==(arg||"").trim();if(CATS_MEDIA.has(cat))listeMedias(contenu,[cat],f);else if(cat=="Tracklists")rendreAlbumsOuListe(contenu,[cat],f);else liste(contenu,[cat],f)};
+  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();const f=o=>(o.era||"").trim()==(arg||"").trim();
+if(CATS_MEDIA.has(cat))listeMedias(contenu,[cat],f);
+else if(cat=="Tracklists")rendreAlbumsOuListe(contenu,[cat],f);
+else if(cat=="Released")rendreReleasedPlanete(contenu,(data.Released||[]).filter(f));
+else liste(contenu,[cat],f)
   cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
    const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
    btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
