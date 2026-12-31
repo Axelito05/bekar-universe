@@ -1102,6 +1102,7 @@ const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"
  eres=[...new Set([...(data.Released||[]),...(data.Tracklists||[])].map(o=>(o.era||"").trim()).filter(e=>e&&!/^(\?|non identifi|inconn)/i.test(e)))];
  addEventListener("hashchange",afficher);afficher()}
 demarrer();
+}
 </script>
 </body>
 </html>
