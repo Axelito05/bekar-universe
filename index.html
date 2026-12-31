@@ -206,6 +206,14 @@ body.planete-active #fond-univers .voile{opacity:1}
 }
 .son-icone-btn:hover{border-color:var(--or);color:var(--or)}
 .son-icone-btn svg{width:18px;height:18px;flex:none}
+.son-icone-btn img.icone-genius{
+width:18px;
+height:18px;
+flex:none;
+object-fit:contain;
+filter:brightness(0) invert(1);
+display:block;
+}
 .son-menu-ecoute{
  display:none;flex-direction:column;gap:4px;
  position:absolute;top:48px;left:0;z-index:20;min-width:220px;
@@ -768,11 +776,12 @@ function ouvrirDetailReleased(o){
   const actions=el("div","",{class:"son-actions"});
 
   if(geniusUrl){
-   const g=el("a","",{href:geniusUrl,target:"_blank",rel:"noopener",class:"son-icone-btn","aria-label":"Voir sur Genius",title:"Genius"});
-   g.append(creerBoutonSvg(ICONES_APPS.genius,"Genius"),el("span","Genius"));
-   actions.append(g);
-  }
-
+ const g=el("a","",{href:geniusUrl,target:"_blank",rel:"noopener",class:"son-icone-btn","aria-label":"Voir sur Genius",title:"Genius"});
+ const img=el("img","",{src:"genius.ico",alt:"",class:"icone-genius",width:"18",height:"18"});
+ g.append(img,el("span","Genius"));
+ actions.append(g);
+}
+  
   if(plateformes.length){
    const btnMusique=el("button","",{type:"button",class:"son-icone-btn","aria-expanded":"false","aria-label":"Choisir une plateforme d'écoute",title:"Écouter"});
    btnMusique.append(creerBoutonSvg(ICONES_APPS.musique,"Écouter"),el("span","Écouter"));
