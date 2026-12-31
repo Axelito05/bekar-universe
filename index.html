@@ -1040,7 +1040,7 @@ function trierMorceauxParTracklist(morceaux, era) {
 if(CATS_MEDIA.has(cat))listeMedias(contenu,[cat],f);
 else if(cat=="Tracklists")rendreAlbumsOuListe(contenu,[cat],f);
 else if(cat=="Released")rendreReleasedPlanete(contenu,(data.Released||[]).filter(f));
-else liste(contenu,[cat],f)
+else if liste(contenu,[cat],f)
   cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
    const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
    btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
