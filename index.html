@@ -1036,11 +1036,16 @@ function trierMorceauxParTracklist(morceaux, era) {
   if(!cats.length){p.append(el("p","Rien à afficher ici pour le moment."));scrollTo(0,0);return}
   const zones=el("div","",{class:"zones-grid"}),contenu=el("div","",{class:"zone-contenu"});
   let active=cats[0];
-  const rendreZone=cat=>{active=cat;[...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));contenu.replaceChildren();const f=o=>(o.era||"").trim()==(arg||"").trim();
-if(CATS_MEDIA.has(cat))listeMedias(contenu,[cat],f);
-else if(cat=="Tracklists")rendreAlbumsOuListe(contenu,[cat],f);
-else if(cat=="Released")rendreReleasedPlanete(contenu,(data.Released||[]).filter(f));
-else if liste(contenu,[cat],f)
+  const rendreZone=cat=>{
+   active=cat;
+   [...zones.children].forEach(b=>b.setAttribute("aria-expanded",String(b.dataset.cat===cat)));
+   contenu.replaceChildren();
+   const f=o=>(o.era||"").trim()==(arg||"").trim();
+   if(CATS_MEDIA.has(cat))listeMedias(contenu,[cat],f);
+   else if(cat=="Tracklists")rendreAlbumsOuListe(contenu,[cat],f);
+   else if(cat=="Released")rendreReleasedPlanete(contenu,(data.Released||[]).filter(f));
+   else liste(contenu,[cat],f);
+  };
   cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
    const btn=el("button","",{type:"button",class:"zone-btn","aria-expanded":"false","data-cat":cat});
    btn.append(el("span",cat),el("strong",String(n)));btn.onclick=()=>rendreZone(cat);zones.append(btn)});
