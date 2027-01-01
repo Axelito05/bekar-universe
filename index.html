@@ -314,6 +314,16 @@ width:26px;
  color:var(--brume);
  text-align:center
 }
+
+.visuels-page .son-ere-titre{color:#fff !important}
+.visuel-btn-dl{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ padding:9px 16px;border-radius:999px;
+ background:var(--voile);color:var(--or);
+ border:1px solid var(--or);text-decoration:none;
+ font:600 13px/1 Figtree,sans-serif;cursor:pointer
+}
+.visuel-btn-dl:hover{background:var(--or);color:#14123a}
  
 </style>
 </head>
@@ -1137,6 +1147,13 @@ function estVisuelProjet(o){
  return /\b(front cover|back cover|alternative back cover)\b/.test(texte);
 }
 
+function extraireLienTelechargementVisuel(o){
+ const vals=Object.values(o).filter(v=>typeof v==="string"&&v.trim());
+ const drive=vals.find(v=>/drive\.google\.com/i.test(v));
+ if(drive)return drive.trim();
+ return vals.find(v=>/^https?:\/\//i.test(v))?.trim()||"";
+}
+
 function ouvrirDetailVisuel(o){
  document.querySelector(".son-modal-backdrop")?.remove();
  const titre=o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Visuel";
@@ -1170,12 +1187,17 @@ function ouvrirDetailVisuel(o){
   card.append(dl);
  }
 
- const liens=Object.entries(o).filter(([,v])=>/^https?:\/\//i.test(v));
- if(liens.length){
-  const box=el("div","",{class:"liens-ext"});
-  liens.forEach(([k,v])=>box.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
-  card.append(box);
- }
+ const dlUrl=extraireLienTelechargementVisuel(o);
+if(dlUrl){
+ const actions=el("div","",{class:"son-actions"});
+ actions.append(el("a","Télécharger",{
+  href:dlUrl,
+  target:"_blank",
+  rel:"noopener",
+  class:"visuel-btn-dl"
+ }));
+ card.append(actions);
+}
 
  backdrop.append(card);
  document.body.append(backdrop);
@@ -1248,7 +1270,6 @@ function rendrePageVisuels(zone){
   const theme=themePlaneteEra(ere);
   const bloc=el("section","",{class:"son-ere-section"});
   const h2=el("h2",ere,{class:"son-ere-titre"});
-  if(theme.couleur)h2.style.color=theme.couleur;
   bloc.append(h2);
 
   const grid=el("div","",{class:"visuels-grid"});
@@ -1300,6 +1321,7 @@ function rendrePageVisuels(zone){
    if(CATS_MEDIA.has(cat))listeMedias(contenu,[cat],f);
    else if(cat=="Tracklists")rendreAlbumsOuListe(contenu,[cat],f);
    else if(cat=="Released")rendreReleasedPlanete(contenu,(data.Released||[]).filter(f));
+   else if(cat=="Visuels")rendreVisuelsPlanete(contenu,(data.Visuels||[]).filter(f));
    else liste(contenu,[cat],f);
   };
   cats.forEach(cat=>{const n=(data[cat]||[]).filter(o=>(o.era||"").trim()==(arg||"").trim()).length;
@@ -1334,11 +1356,11 @@ function rendrePageVisuels(zone){
   listeMedias(zone,["Clips"],()=>true,true,true);
   p.append(zone);
  }else if(vue=="visuels"){
-  appliquerAmbiance(null);
-  p.append(el("h1","Visuels"));
-  const zone=el("div");
-  rendrePageVisuels(zone);
-  p.append(zone);
+ appliquerAmbiance(null);
+ p.append(el("h1","Visuels"));
+ const zone=el("div");
+ rendrePageVisuels(zone);
+ p.append(zone);
  }else if(vue=="sons"){
   appliquerAmbiance(null);
   p.append(el("h1","Sons"));
