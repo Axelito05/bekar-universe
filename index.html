@@ -973,7 +973,7 @@ function rendrePageSons(zone){
  // Regroupe les morceaux de Released par ère
  const parEre=new Map();
  for(const o of base){
-  const ere=(o.era||"Autres").trim()||"Autres";
+  const ere=(o.era||"Autres")||"Autres";
   if(!parEre.has(ere))parEre.set(ere,[]);
   parEre.get(ere).push(o);
  }
@@ -1262,9 +1262,15 @@ function rendrePageVisuels(zone){
   parEre.get(ere).push(o);
  }
 
- const ordresEres=eres.length
-  ? [...eres.filter(e=>parEre.has(e)),...[...parEre.keys()].filter(e=>!eres.includes(e))]
-  : [...parEre.keys()];
+ const eresReference = Array.isArray(eres) ? eres.map(e => String(e).trim()) : [];
+ const eresPresentes = [...parEre.keys()];
+
+ const ordresEres = eresReference.length
+   ? [
+       ...eresReference.filter(e => parEre.has(e)),
+       ...eresPresentes.filter(e => !eresReference.includes(e))
+     ]
+   : eresPresentes;
 
  ordresEres.forEach((ere,index)=>{
   const theme=themePlaneteEra(ere);
