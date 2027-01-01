@@ -1412,7 +1412,7 @@ function rendrePageVisuels(zone){
  const effacer=el("button","Tout afficher",{type:"button"});
  effacer.style.background="transparent";
  effacer.onclick=()=>{choix.clear();maj()};
- barre.append(effacer);
+ barre.prepend(effacer);
 
  ouvrir.onclick=()=>{
   barre.hidden=!barre.hidden;
