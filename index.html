@@ -1020,7 +1020,7 @@ function ouvrirDetailReleased(o){
  if(cleAlbum)card.append(el("p","Album : "+o[cleAlbum].trim(),{class:"son-album"}));
  if(o.era)card.append(el("span",o.era,{class:"son-era"}));
 
-const cleTease=trouverCleTeaseReleased(o);
+ const cleTease=trouverCleTeaseReleased(o);
 const clesExclues=new Set([
  "era","Era","Nom","Name","Nom vidéo","Titre",
  "Prod","Compositeur","Compositeur(s)","Producteur","Beatmaker","instru",
@@ -1060,14 +1060,13 @@ if(estTeaseOui){
  lignesDetail.unshift(["__TEASE__",dd]); // ou rends dt/dd juste après le dl
 }
 
- const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
  if(lienTeasing){
  for(const [k,v] of Object.entries(o)){
   if(v&&v.trim()===lienTeasing)clesConsommees.add(k);
  }
 }
 
- 
+ const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
  let voile=null;
  if(geniusUrl||plateformes.length){
   const actions=el("div","",{class:"son-actions"});
