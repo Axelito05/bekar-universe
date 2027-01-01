@@ -1140,14 +1140,32 @@ function extraireUrlVisuel(o){
 }
 
 function estVisuelProjet(o){
- const texte=Object.entries(o)
+ const champsType=Object.entries(o)
   .filter(([k])=>/type|cat[ée]gorie|format|support/i.test(k))
-  .map(([,v])=>v)
-  .concat([o.Nom,o.Name,o.Titre])
+  .map(([,v])=>String(v||"").toLowerCase().trim())
+  .filter(Boolean);
+
+ const typesProjet=new Set([
+  "front cover",
+  "back cover",
+  "alternative back cover",
+  "alternative front cover"
+ ]);
+
+ // 1. Si une colonne Type / Catégorie / Format / Support est renseignée, on se base dessus en priorité
+ if(champsType.length){
+  return champsType.some(val=>{
+   const propre=val.replace(/\s+/g," ");
+   return typesProjet.has(propre)||/\b(front cover|back cover|alternative back cover|alternative front cover)\b/.test(propre);
+  });
+ }
+
+ // 2. Repli uniquement si aucune colonne de type n'existe dans la ligne
+ const texteTitre=[o.Nom,o.Name,o["Nom vidéo"],o.Titre]
   .filter(Boolean)
   .join(" ")
   .toLowerCase();
- return /\b(front cover|back cover|alternative back cover)\b/.test(texte);
+ return /\b(front cover|back cover|alternative back cover|alternative front cover)\b/.test(texteTitre);
 }
 
 function extraireLienTelechargementVisuel(o){
