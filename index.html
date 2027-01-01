@@ -278,6 +278,43 @@ width:26px;
 .son-plateforme-lien span:last-child{
  line-height:1.25
 }
+
+/* Grille Visuels : 5 cases carrées par ligne */
+.visuels-grid{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:12px
+}
+@media (max-width:760px){.visuels-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.visuels-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.visuel-tuile{
+ position:relative;
+ aspect-ratio:1/1;
+ width:100%;
+ padding:0;
+ border-radius:12px;
+ overflow:hidden;
+ border:1px solid #ffffff26;
+ background:#0b1026;
+ cursor:pointer;
+ display:grid;
+ place-items:center
+}
+.visuel-tuile:hover{border-color:var(--or)}
+.visuel-tuile img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block
+}
+.visuel-fallback{
+ padding:10px;
+ font-size:12px;
+ color:var(--brume);
+ text-align:center
+}
+ 
 </style>
 </head>
 <body>
@@ -1073,6 +1110,157 @@ function trierMorceauxParTracklist(morceaux, era) {
     .sort((a, b) => (a.rang - b.rang) || (a.ordreInitial - b.ordreInitial))
     .map(entry => entry.item);
 }
+
+// Extrait une URL d'image (ou convertit un lien Google Drive / chemin local visuels/...)
+function extraireUrlVisuel(o){
+ const vals=Object.values(o).filter(v=>typeof v==="string"&&v.trim());
+ for(const v of vals){
+  const s=v.trim();
+  // 1. Lien Google Drive -> format image affichable
+  const mDrive=s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]+)/);
+  if(mDrive)return `https://drive.google.com/thumbnail?id=${mDrive[1]}&sz=w1000`;
+  // 2. Lien image direct ou chemin local (ex: visuels/cover.jpg)
+  if(/\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(s)||/^visuels\//i.test(s))return s;
+ }
+ // 3. Repli : première colonne HTTP(S) si elle existe
+ return vals.find(v=>/^https?:\/\//i.test(v))||"";
+}
+
+function estVisuelProjet(o){
+ const texte=Object.entries(o)
+  .filter(([k])=>/type|cat[ée]gorie|format|support/i.test(k))
+  .map(([,v])=>v)
+  .concat([o.Nom,o.Name,o.Titre])
+  .filter(Boolean)
+  .join(" ")
+  .toLowerCase();
+ return /\b(front cover|back cover|alternative back cover)\b/.test(texte);
+}
+
+function ouvrirDetailVisuel(o){
+ document.querySelector(".son-modal-backdrop")?.remove();
+ const titre=o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Visuel";
+ const url=extraireUrlVisuel(o);
+
+ const backdrop=el("div","",{class:"son-modal-backdrop",role:"dialog","aria-modal":"true"});
+ const card=el("article","",{class:"son-modal"});
+ card.style.background="linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%)";
+
+ const fermer=el("button","×",{type:"button",class:"son-fermer","aria-label":"Fermer"});
+ const detruire=()=>{backdrop.remove();document.removeEventListener("keydown",onKey)};
+ const onKey=e=>{if(e.key==="Escape")detruire()};
+ fermer.onclick=detruire;
+ backdrop.onclick=e=>{if(e.target===backdrop)detruire()};
+ document.addEventListener("keydown",onKey);
+
+ card.append(fermer,el("h2",titre));
+ if(o.era)card.append(el("span",o.era,{class:"son-era"}));
+
+ if(url){
+  const img=el("img","",{src:url,alt:titre,loading:"lazy"});
+  img.style.cssText="width:100%;max-height:55vh;object-fit:contain;border-radius:12px;margin:10px 0 16px;display:block;background:#070614";
+  card.append(img);
+ }
+
+ const clesExclues=new Set(["era","Era","Nom","Name","Nom vidéo","Titre"]);
+ const infos=Object.entries(o).filter(([k,v])=>v&&!clesExclues.has(k)&&!/^https?:\/\//i.test(v)&&!/^visuels\//i.test(v));
+ if(infos.length){
+  const dl=el("dl");
+  infos.forEach(([k,v])=>dl.append(el("dt",k),el("dd",v)));
+  card.append(dl);
+ }
+
+ const liens=Object.entries(o).filter(([,v])=>/^https?:\/\//i.test(v));
+ if(liens.length){
+  const box=el("div","",{class:"liens-ext"});
+  liens.forEach(([k,v])=>box.append(el("a",k,{href:v,target:"_blank",rel:"noopener"})));
+  card.append(box);
+ }
+
+ backdrop.append(card);
+ document.body.append(backdrop);
+}
+
+function tuileVisuel(o){
+ const titre=o.Nom||o.Name||o["Nom vidéo"]||o.Titre||"Visuel";
+ const url=extraireUrlVisuel(o);
+ const btn=el("button","",{type:"button",class:"visuel-tuile",title:titre,"aria-label":titre});
+
+ if(url){
+  const img=el("img","",{src:url,alt:titre,loading:"lazy"});
+  img.onerror=()=>{
+   img.replaceWith(el("span",titre,{class:"visuel-fallback"}));
+  };
+  btn.append(img);
+ }else{
+  btn.append(el("span",titre,{class:"visuel-fallback"}));
+ }
+
+ btn.onclick=()=>ouvrirDetailVisuel(o);
+ return btn;
+}
+
+ // Onglet "Visuels" dans une planète : 2 sections (Projet puis Morceaux)
+function rendreVisuelsPlanete(zone,items){
+ if(!items.length){
+  zone.append(el("p","Aucun visuel disponible pour le moment."));
+  return;
+ }
+ const projet=items.filter(estVisuelProjet);
+ const morceaux=items.filter(o=>!estVisuelProjet(o));
+ const sections=[];
+ if(projet.length)sections.push({titre:"Projet",liste:projet});
+ if(morceaux.length)sections.push({titre:"Morceaux",liste:morceaux});
+
+ sections.forEach((sec,index)=>{
+  const bloc=el("section","",{class:"son-ere-section"});
+  bloc.append(el("h2",sec.titre,{class:"son-ere-titre"}));
+  const grid=el("div","",{class:"visuels-grid"});
+  sec.liste.forEach(o=>grid.append(tuileVisuel(o)));
+  bloc.append(grid);
+  if(index<sections.length-1){
+   bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
+  }
+  zone.append(bloc);
+ });
+}
+
+// Page globale "Visuels" : groupée par ère, comme "Sons"
+function rendrePageVisuels(zone){
+ const base=data.Visuels||[];
+ if(!base.length){
+  zone.append(el("p","Aucun visuel disponible pour le moment."));
+  return;
+ }
+
+ const parEre=new Map();
+ for(const o of base){
+  const ere=(o.era||"Autres").trim()||"Autres";
+  if(!parEre.has(ere))parEre.set(ere,[]);
+  parEre.get(ere).push(o);
+ }
+
+ const ordresEres=eres.length
+  ? [...eres.filter(e=>parEre.has(e)),...[...parEre.keys()].filter(e=>!eres.includes(e))]
+  : [...parEre.keys()];
+
+ ordresEres.forEach((ere,index)=>{
+  const theme=themePlaneteEra(ere);
+  const bloc=el("section","",{class:"son-ere-section"});
+  const h2=el("h2",ere,{class:"son-ere-titre"});
+  if(theme.couleur)h2.style.color=theme.couleur;
+  bloc.append(h2);
+
+  const grid=el("div","",{class:"visuels-grid"});
+  parEre.get(ere).forEach(o=>grid.append(tuileVisuel(o)));
+  bloc.append(grid);
+
+  if(index<ordresEres.length-1){
+   bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
+  }
+  zone.append(bloc);
+ });
+}
  
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
@@ -1144,6 +1332,12 @@ function trierMorceauxParTracklist(morceaux, era) {
   p.append(el("h1","Clips"));
   const zone=el("div");
   listeMedias(zone,["Clips"],()=>true,true,true);
+  p.append(zone);
+ }else if(vue=="visuels"){
+  appliquerAmbiance(null);
+  p.append(el("h1","Visuels"));
+  const zone=el("div");
+  rendrePageVisuels(zone);
   p.append(zone);
  }else if(vue=="sons"){
   appliquerAmbiance(null);
