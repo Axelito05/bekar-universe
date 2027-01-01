@@ -22,6 +22,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--brume);b
 .ligne small{display:block;color:var(--brume);white-space:pre-line}
 .ligne a{color:var(--or);margin-right:12px}
 a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--or)}
+ 
 /* Fond de l'univers en fondu croisé */
 #fond-univers{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#0c0a1d}
 #fond-univers .couche{position:absolute;inset:-14%;transition:opacity .95s cubic-bezier(.22,1,.36,1),transform 1.15s cubic-bezier(.22,1,.36,1)}
@@ -240,21 +241,43 @@ display:block;
  background:#14123a;color:#fff;font-size:16px;cursor:pointer
 }
 .son-plateforme-lien{
- display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;
- background:#14123a99;border:1px solid #ffffff1c;
- color:var(--lait);text-decoration:none;font-size:14px;font-weight:600
+ display:grid;
+ grid-template-columns:26px 1fr;
+ align-items:center;
+ column-gap:12px;
+ padding:10px 14px;
+ border-radius:12px;
+ background:#14123a99;
+ border:1px solid #ffffff1c;
+ color:var(--lait);
+ text-decoration:none;
+ font-size:14px;
+ font-weight:600;
+ text-align:left
 }
 .son-plateforme-lien:hover{background:var(--voile);border-color:var(--or);color:var(--or)}
+
+/* Colonne d'icône identique pour tous les logos (SVG et PNG) */
+.son-plateforme-lien .son-svg-wrap,
 .son-plateforme-lien img.icone-plateforme{
-width:20px;
-height:20px;
-flex:0 0 20px;
-object-fit:contain;
-filter:brightness(0) invert(1);
-display:block;
-border-radius:4px;
+width:26px;
+ height:26px;
+ display:grid;
+ place-items:center;
+ justify-self:center
 }
-.son-plateforme-lien svg{width:20px;height:20px;flex:none}
+.son-plateforme-lien svg{width:20px;height:20px;display:block}
+.son-plateforme-lien img.icone-plateforme{
+ width:22px;
+ height:22px;
+ object-fit:contain;
+ border-radius:4px;
+ display:block
+}
+
+.son-plateforme-lien span:last-child{
+ line-height:1.25
+}
 </style>
 </head>
 <body>
@@ -740,18 +763,18 @@ function creerBoutonSvg(svgHtml,label){
 }
 
 function creerIconePlateforme(cle,nom){
- const src=LOGOS_IMAGES[cle];
+ const src=typeof LOGOS_IMAGES==="object" ? LOGOS_IMAGES[cle] : null;
  if(src){
   const img=el("img","",{
    src,
    alt:"",
    class:"icone-plateforme icone-"+cle,
-   width:"20",
-   height:"20",
+   width:"22",
+   height:"22",
    loading:"lazy"
   });
   img.onerror=()=>{
-   if(ICONES_APPS[cle])img.replaceWith(creerBoutonSvg(ICONES_APPS[cle],nom));
+   if(ICONES_APPS&&ICONES_APPS[cle])img.replaceWith(creerBoutonSvg(ICONES_APPS[cle],nom));
   };
   return img;
  }
@@ -830,7 +853,8 @@ function ouvrirDetailReleased(o){
    entete.append(el("span","Écouter sur"),croix);
    menu.append(entete);
    plateformes.forEach(p=>{
-   const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien",role:"menuitem"});
+   plateformes.forEach(p=>{
+    const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien",role:"menuitem"});
     a.append(creerIconePlateforme(p.cle,p.nom),el("span",p.nom));
     menu.append(a);
    });
