@@ -978,6 +978,14 @@ function rendrePageSons(zone){
   parEre.get(ere).push(o);
  }
 
+const ordreManuel = ["Alba", "Plus fort", "Plus fort que l'orage"]; // adapte avec tes vrais noms
+const eresPresentes = [...parEre.keys()];
+
+const ordresEres = [
+  ...ordreManuel.filter(e => parEre.has(e)),
+  ...eresPresentes.filter(e => !ordreManuel.includes(e))
+];
+
  // Conserve l'ordre des ères défini dans `eres`, puis ajoute celles qui n'y seraient pas
  const ordresEres=eres.length
   ? [...eres.filter(e=>parEre.has(e)),...[...parEre.keys()].filter(e=>!eres.includes(e))]
