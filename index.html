@@ -986,11 +986,6 @@ const ordresEres = [
   ...eresPresentes.filter(e => !ordreManuel.includes(e))
 ];
 
- // Conserve l'ordre des ères défini dans `eres`, puis ajoute celles qui n'y seraient pas
- const ordresEres=eres.length
-  ? [...eres.filter(e=>parEre.has(e)),...[...parEre.keys()].filter(e=>!eres.includes(e))]
-  : [...parEre.keys()];
-
  ordresEres.forEach((ere,index)=>{
   const morceauxTries=trierMorceauxParTracklist(parEre.get(ere),ere);
 
