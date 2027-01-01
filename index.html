@@ -959,6 +959,40 @@ function rendreReleasedPlanete(zone,items){
  items.forEach(o=>grid.append(tuileReleased(o,{fondGenerique:true})));
  zone.append(grid);
 } 
+
+function trierEresSelonGalaxie(clesPresentes){
+ const indexParCleNorm=new Map();
+ for(const ere of clesPresentes){
+  const propre=String(ere||"").trim()||"Autres";
+  const cle=normaliserCle(propre);
+  if(cle&&!indexParCleNorm.has(cle))indexParCleNorm.set(cle,propre);
+ }
+
+ const resultat=[];
+ const dejaAjoutees=new Set();
+ const listeGalaxie=(typeof eres!=="undefined"&&Array.isArray(eres))?eres:[];
+
+ // 1. Ordre exact de la Galaxie (`eres`), en lecture seule
+ for(const e of listeGalaxie){
+  const cle=normaliserCle(e);
+  const ereReelle=indexParCleNorm.get(cle);
+  if(ereReelle&&!dejaAjoutees.has(ereReelle)){
+   resultat.push(ereReelle);
+   dejaAjoutees.add(ereReelle);
+  }
+ }
+
+ // 2. Éventuelles ères absentes de `eres` à la fin
+ for(const ere of clesPresentes){
+  const propre=String(ere||"").trim()||"Autres";
+  if(!dejaAjoutees.has(propre)){
+   resultat.push(propre);
+   dejaAjoutees.add(propre);
+  }
+ }
+
+ return resultat;
+}
  
 function rendrePageSons(zone){
  const base=typeof filtrerReeditionsReleased==="function"
@@ -973,19 +1007,12 @@ function rendrePageSons(zone){
  // Regroupe les morceaux de Released par ère
  const parEre=new Map();
  for(const o of base){
-  const ere=(o.era||"Autres")||"Autres";
+  const ere=(o.era||"Autres").trim()||"Autres";
   if(!parEre.has(ere))parEre.set(ere,[]);
   parEre.get(ere).push(o);
  }
- 
-const ordreManuel = ["Alba", "Plus fort", "Plus fort que l'orage"]; // adapte avec tes vrais noms
-const eresPresentes = [...parEre.keys()];
 
-const ordresEres = [
-  ...ordreManuel.filter(e => parEre.has(e)),
-  ...eresPresentes.filter(e => !ordreManuel.includes(e))
-];
-
+ const ordresEres=trierEresSelonGalaxie(parEre.keys());
  ordresEres.forEach((ere,index)=>{
   const morceauxTries=trierMorceauxParTracklist(parEre.get(ere),ere);
 
