@@ -328,6 +328,15 @@ filter:brightness(0) invert(1);
  font:600 13px/1 Figtree,sans-serif;cursor:pointer
 }
 .visuel-btn-dl:hover{background:var(--or);color:#14123a}
+
+.filtre-eres{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.filtre-eres button{
+ padding:8px 14px;border-radius:999px;border:2px solid #ffffff30;
+ color:#fff;font:600 13px Figtree,sans-serif;text-shadow:0 1px 3px #000;cursor:pointer
+}
+.filtre-eres button[aria-pressed="true"]{border-color:var(--or);box-shadow:0 0 12px var(--or)}
+.son-ere-section[hidden]{display:none!important}
+.filtre-actif .son-ere-separateur{display:none}
  
 </style>
 </head>
@@ -1357,6 +1366,35 @@ function rendrePageVisuels(zone){
  });
 }
  
+ function ajouterFiltre(page,cat,dessiner){
+ const barre=el("div","",{class:"filtre-eres",role:"group","aria-label":"Filtrer par ère"});
+ const zone=el("div");
+ const presentes=eres.filter(e=>(data[cat]||[]).some(o=>normaliserCle(o.era)===normaliserCle(e)));
+
+ const choisir=(ere,bouton)=>{
+  [...barre.children].forEach(b=>b.setAttribute("aria-pressed",String(b===bouton)));
+  zone.replaceChildren();
+  zone.classList.toggle("filtre-actif",Boolean(ere));
+  const tout=data[cat];
+  if(ere&&cat!=="Released")data[cat]=tout.filter(o=>normaliserCle(o.era)===normaliserCle(ere));
+  dessiner(zone);
+  data[cat]=tout;
+  if(ere&&cat==="Released")zone.querySelectorAll(".son-ere-section").forEach(s=>{
+   s.hidden=normaliserCle(s.querySelector("h2").textContent)!==normaliserCle(ere);
+  });
+ };
+
+ ["",...presentes].forEach(ere=>{
+  const b=el("button",ere||"Tout",{type:"button"});
+  b.style.background=(ere&&themePlaneteEra(ere).fond)||"linear-gradient(135deg,#211e55,#0b1026)";
+  b.onclick=()=>choisir(ere,b);
+  barre.append(b);
+ });
+
+ page.append(barre,zone);
+ choisir("",barre.firstChild);
+}
+ 
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
  const p=document.getElementById("page");p.classList.remove("sortie");p.replaceChildren();
@@ -1423,24 +1461,18 @@ function rendrePageVisuels(zone){
   };
   fInt.inp.onchange=maj;fVid.inp.onchange=maj;
   p.append(bar,zone);maj();
- }else if(vue=="clips"){
+  }else if(vue=="clips"){
   appliquerAmbiance(null);
   p.append(el("h1","Clips"));
-  const zone=el("div");
-  listeMedias(zone,["Clips"],()=>true,true,true);
-  p.append(zone);
+  ajouterFiltre(p,"Clips",zone=>listeMedias(zone,["Clips"],()=>true,true,true));
  }else if(vue=="visuels"){
- appliquerAmbiance(null);
- p.append(el("h1","Visuels"));
- const zone=el("div");
- rendrePageVisuels(zone);
- p.append(zone);
+  appliquerAmbiance(null);
+  p.append(el("h1","Visuels"));
+  ajouterFiltre(p,"Visuels",rendrePageVisuels);
  }else if(vue=="sons"){
   appliquerAmbiance(null);
   p.append(el("h1","Sons"));
-  const zone=el("div");
-  rendrePageSons(zone);
-  p.append(zone);
+  ajouterFiltre(p,"Released",rendrePageSons);
  }else{
   appliquerAmbiance(null);const [titre,...cats]=PAGES[vue]||PAGES.sons;p.append(el("h1",titre));
   liste(p,cats,()=>true,true,true);
