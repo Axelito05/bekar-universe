@@ -283,6 +283,8 @@ filter:brightness(0) invert(1);
  line-height:1.25
 }
 
+.son-modal .son-album a{color:var(--or);text-decoration:underline}
+
 /* Grille Visuels : 5 cases carrées par ligne */
 .visuels-grid{
  display:grid;
@@ -965,6 +967,21 @@ function creerIconePlateforme(cle,nom){
  }
  return creerBoutonSvg(ICONES_APPS[cle],nom);
 }
+
+function trouverCleTeaseReleased(o){
+ return Object.keys(o).find(k=>/teas[ée]/i.test(k.trim()))||null;
+}
+
+function extraireLienTeasingReleased(o){
+ // 1. Si une colonne dédiée contient déjà une URL (ex. "Lien teasing", "Teaser", etc.)
+ for(const [k,v] of Object.entries(o)){
+  if(!v||typeof v!=="string")continue;
+  if(/teas|teaser/i.test(k)&&/^https?:\/\//i.test(v.trim()))return v.trim();
+ }
+ // 2. Sinon, cherche un lien Drive ou YouTube dans les valeurs de la ligne
+ const vals=Object.values(o).filter(v=>typeof v==="string"&&v.trim());
+ return vals.find(v=>/drive\.google\.com|youtu\.?be/i.test(v))?.trim()||"";
+} 
  
 function ouvrirDetailReleased(o){
  document.querySelector(".son-modal-backdrop")?.remove();
@@ -1003,8 +1020,14 @@ function ouvrirDetailReleased(o){
  if(cleAlbum)card.append(el("p","Album : "+o[cleAlbum].trim(),{class:"son-album"}));
  if(o.era)card.append(el("span",o.era,{class:"son-era"}));
 
- const clesExclues=new Set(["era","Era","Nom","Name","Nom vidéo","Titre","Prod","Compositeur","Compositeur(s)","Producteur","Beatmaker","instru","Feat","Featuring","Feat."]);
- if(cleAlbum)clesExclues.add(cleAlbum);
+ const cleTease=trouverCleTeaseReleased(o);
+const clesExclues=new Set([
+ "era","Era","Nom","Name","Nom vidéo","Titre",
+ "Prod","Compositeur","Compositeur(s)","Producteur","Beatmaker","instru",
+ "Feat","Featuring","Feat."
+]);
+if(cleAlbum)clesExclues.add(cleAlbum);
+if(cleTease)clesExclues.add(cleTease);
  const priorite=k=>{
   const n=k.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
   return /commentaire/.test(n)?1:/duree/.test(n)?2:3;
@@ -1018,6 +1041,30 @@ function ouvrirDetailReleased(o){
   lignesDetail.forEach(([k,v])=>dl.append(el("dt",k),el("dd",v)));
   card.append(dl);
  }
+
+const valeurTease=cleTease?String(o[cleTease]||"").trim():"";
+const estTeaseOui=/^oui\b/i.test(valeurTease);
+const lienTeasing=estTeaseOui?extraireLienTeasingReleased(o):"";
+
+if(estTeaseOui){
+ const dt=el("dt","Teasé");
+ const dd=el("dd");
+ if(lienTeasing){
+  const a=el("a","Oui",{href:lienTeasing,target:"_blank",rel:"noopener"});
+  a.style.color="var(--or)";
+  a.style.fontWeight="600";
+  dd.append(a);
+ }else{
+  dd.textContent="Oui";
+ }
+ lignesDetail.unshift(["__TEASE__",dd]); // ou rends dt/dd juste après le dl
+}
+
+ if(lienTeasing){
+ for(const [k,v] of Object.entries(o)){
+  if(v&&v.trim()===lienTeasing)clesConsommees.add(k);
+ }
+}
 
  const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
  let voile=null;
