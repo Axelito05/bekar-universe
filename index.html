@@ -348,10 +348,28 @@ filter:brightness(0) invert(1);
 .medias-grid + h2.son-ere-titre{margin-top:40px}
 
 /* Certifications */
+.certifs-toolbar{
+ display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px
+}
+.certifs-toolbar .filtre-bouton{margin-bottom:0}
+.certifs-menu{
+ display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px
+}
+.certifs-menu[hidden]{display:none}
+.certifs-menu button{
+ padding:8px 14px;border-radius:999px;border:1px solid #ffffff30;
+ background:var(--voile);color:var(--lait);
+ font:600 13px Figtree,sans-serif;cursor:pointer
+}
+.certifs-menu button[aria-pressed="true"]{
+ background:var(--or);color:#14123a;border-color:var(--or)
+}
+
 .certifs-grid{
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
- gap:14px
+ gap:14px;
+ align-items:start
 }
 @media (max-width:760px){.certifs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.certifs-grid{grid-template-columns:1fr}}
@@ -361,13 +379,33 @@ filter:brightness(0) invert(1);
  padding:14px;border-radius:16px;
  border:1px solid #ffffff26;
  background:linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 82%);
- color:#fff;cursor:pointer;text-align:center
+ color:#fff;cursor:pointer;text-align:center;width:100%
 }
 .certif-tuile:hover{border-color:var(--or)}
 .certif-visuel{
- width:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;
- background:#070614;display:grid;place-items:center;border:1px solid #ffffff1a
+ width:100%;border-radius:12px;overflow:hidden;
+ background:#070614;border:1px solid #ffffff1a;
+ display:flex;align-items:center;justify-content:center
 }
+.certif-visuel img{
+ width:100%;height:auto;max-height:360px;object-fit:contain;display:block
+}
+.certif-titre{font-family:Unbounded,sans-serif;font-size:13px;line-height:1.3;color:#fff}
+.certif-mention{font-size:13px;color:var(--or);font-weight:600}
+
+.certif-actions{
+ display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+ margin-top:14px
+}
+
+.certif-tuile{
+ display:flex;flex-direction:column;align-items:center;gap:10px;
+ padding:14px;border-radius:16px;
+ border:1px solid #ffffff26;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 82%);
+ color:#fff;cursor:pointer;text-align:center
+}
+.certif-tuile:hover{border-color:var(--or)}
 .certif-visuel img{
  width:100%;height:100%;object-fit:contain;display:block
 }
@@ -1422,19 +1460,187 @@ function extraireDistinctionCertif(o){
  const texteGlobal=[brut,o.Nom,o.Name,o.Titre,...Object.values(o)].filter(v=>typeof v==="string").join(" ");
  const norm=normaliserTexteCertif(texteGlobal);
 
- let palier="or";
- if(/\b(platine|platinum|diamant|diamond)\b/.test(norm))palier="platine";
- else if(/\b(or|gold)\b/.test(norm))palier="or";
+ const estPlatine=/\b(platine|platinum|diamant|diamond)\b/.test(norm);
+ const palier=estPlatine?"platine":"or";
+ const estAlbum=/\b(album|disque)\b/.test(norm);
+ const format=estAlbum?"disque":"single";
 
- let libelle=brut;
- if(!libelle){
-  const support=/album|disque/i.test(norm)?"Disque":"Single";
-  libelle=palier==="platine"?`${support} de platine`:`${support} d'or`;
- }
- return {palier,libelle};
+ const libelle=format==="disque"
+  ? (palier==="platine"?"Disque de platine":"Disque d'or")
+  : (palier==="platine"?"Single de platine":"Single d'or");
+
+ return {palier,format,libelle};
 }
 
-function extraireLienSnepCertif(o){
+function dateCertification(o){
+ const d=dateMedia(o);
+ if(d!==null)return d;
+ const txt=Object.values(o).filter(v=>typeof v==="string").join(" ");
+ const m=txt.match(/\b(19|20)\d{2}\b/);
+ return m?Date.UTC(Number(m[0]),0,1):0;
+}
+
+function rangProjetCertif(o){
+ const cle=normaliserCle(o.era||o.Projet||o.Album||"");
+ if(!cle)return Number.MAX_SAFE_INTEGER;
+ const idx=eres.findIndex(e=>normaliserCle(e)===cle);
+ return idx>=0?idx:eres.length+1;
+}
+
+function trierCertifications(items,modeTri){
+ const copie=[...items];
+ if(modeTri==="ancien"){
+  return copie.sort((a,b)=>dateCertification(a)-dateCertification(b));
+ }
+ if(modeTri==="projet"){
+  return copie.sort((a,b)=>{
+   const r=rangProjetCertif(a)-rangProjetCertif(b);
+   if(r!==0)return r;
+   return dateCertification(b)-dateCertification(a);
+  });
+ }
+ // Par défaut : du plus récent au plus ancien
+ return copie.sort((a,b)=>dateCertification(b)-dateCertification(a));
+}
+
+// Regroupe Disques puis Singles en complétant la dernière ligne de Disques avec des Singles
+function organiserDisquesPuisSingles(items,cols=3){
+ const disques=items.filter(o=>extraireDistinctionCertif(o).format==="disque");
+ const singles=items.filter(o=>extraireDistinctionCertif(o).format!=="disque");
+
+ if(!disques.length)return singles;
+ if(!singles.length)return disques;
+
+ const resteLigne=disques.length%cols;
+ const appoint=resteLigne===0?0:cols-resteLigne;
+ const completement=singles.slice(0,appoint);
+ const suiteSingles=singles.slice(appoint);
+
+ return [...disques,...completement,...suiteSingles];
+}
+
+function tuileCertification(o){
+ const titre=o.Nom||o.Name||o.Titre||"Certification";
+ const {libelle}=extraireDistinctionCertif(o);
+ const url=extraireUrlVisuel(o);
+
+ const btn=el("button","",{type:"button",class:"certif-tuile",title:titre,"aria-label":titre});
+ const cadre=el("div","",{class:"certif-visuel"});
+ if(url){
+  const img=el("img","",{src:url,alt:`Visuel SNEP - ${titre}`,loading:"lazy"});
+  img.onerror=()=>img.replaceWith(el("span",titre,{class:"visuel-fallback"}));
+  cadre.append(img);
+ }else{
+  cadre.append(el("span",titre,{class:"visuel-fallback"}));
+ }
+ btn.append(cadre,el("span",titre,{class:"certif-titre"}));
+ btn.append(el("span",libelle,{class:"certif-mention"}));
+ btn.onclick=()=>ouvrirDetailCertification(o);
+ return btn;
+}
+
+function rendrePageCertifications(zone){
+ const source=data.Certifications||[];
+ if(!source.length){
+  zone.append(el("p","Aucune certification disponible pour le moment."));
+  return;
+ }
+
+ let filtreFormat="tous"; // "tous" | "disque" | "single"
+ let modeTri="recent";  // "recent" | "ancien" | "projet"
+
+ const toolbar=el("div","",{class:"certifs-toolbar"});
+ const btnFiltrer=el("button","Filtrer ▾",{type:"button",class:"filtre-bouton","aria-expanded":"false"});
+ const btnTrier=el("button","Trier ▾",{type:"button",class:"filtre-bouton","aria-expanded":"false"});
+ toolbar.append(btnFiltrer,btnTrier);
+
+ const menuFiltre=el("div","",{class:"certifs-menu",role:"group","aria-label":"Filtrer par format"});
+ menuFiltre.hidden=true;
+ [
+  ["tous","Tous"],
+  ["disque","Disques"],
+  ["single","Singles"]
+ ].forEach(([val,label])=>{
+  const b=el("button",label,{type:"button","data-filtre":val});
+  b.onclick=()=>{filtreFormat=val;maj();};
+  menuFiltre.append(b);
+ });
+
+ const menuTri=el("div","",{class:"certifs-menu",role:"group","aria-label":"Trier les certifications"});
+ menuTri.hidden=true;
+ [
+  ["recent","Du plus récent au plus ancien"],
+  ["ancien","Du plus ancien au plus récent"],
+  ["projet","Par projet"]
+ ].forEach(([val,label])=>{
+  const b=el("button",label,{type:"button","data-tri":val});
+  b.onclick=()=>{modeTri=val;maj();};
+  menuTri.append(b);
+ });
+
+ const contenu=el("div");
+
+ const cols=window.innerWidth<=480?1:window.innerWidth<=760?2:3;
+
+ const maj=()=>{
+  [...menuFiltre.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filtre===filtreFormat)));
+  [...menuTri.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tri===modeTri)));
+
+  const filtres=source.filter(o=>{
+   if(filtreFormat==="tous")return true;
+   return extraireDistinctionCertif(o).format===filtreFormat;
+  });
+
+  const tries=trierCertifications(filtres,modeTri);
+  const or=tries.filter(o=>extraireDistinctionCertif(o).palier==="or");
+  const platine=tries.filter(o=>extraireDistinctionCertif(o).palier==="platine");
+
+  contenu.replaceChildren();
+  const sections=[
+   {titre:"Or",liste:or},
+   {titre:"Platine",liste:platine}
+  ].filter(s=>s.liste.length);
+
+  if(!sections.length){
+   contenu.append(el("p","Aucune certification ne correspond à ce filtre."));
+   return;
+  }
+
+  sections.forEach((sec,index)=>{
+   const bloc=el("section","",{class:"son-ere-section"});
+   bloc.append(el("h2",sec.titre,{class:"son-ere-titre"}));
+   const grid=el("div","",{class:"certifs-grid"});
+   const ordonnes=filtreFormat==="tous"
+    ? organiserDisquesPuisSingles(sec.liste,cols)
+    : sec.liste;
+   ordonnes.forEach(o=>grid.append(tuileCertification(o)));
+   bloc.append(grid);
+   if(index<sections.length-1){
+    bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
+   }
+   contenu.append(bloc);
+  });
+ };
+
+ btnFiltrer.onclick=()=>{
+  menuFiltre.hidden=!menuFiltre.hidden;
+  if(!menuFiltre.hidden)menuTri.hidden=true;
+  btnFiltrer.setAttribute("aria-expanded",String(!menuFiltre.hidden));
+  btnTrier.setAttribute("aria-expanded","false");
+ };
+
+ btnTrier.onclick=()=>{
+  menuTri.hidden=!menuTri.hidden;
+  if(!menuTri.hidden)menuFiltre.hidden=true;
+  btnTrier.setAttribute("aria-expanded",String(!menuTri.hidden));
+  btnFiltrer.setAttribute("aria-expanded","false");
+ };
+
+ zone.append(toolbar,menuFiltre,menuTri,contenu);
+ maj();
+}
+ 
+ function extraireLienSnepCertif(o){
  const entreeCle=Object.entries(o).find(([k,v])=>/^https?:\/\//i.test(v)&&/snep|visuel|certif|lien/i.test(k));
  if(entreeCle)return entreeCle[1].trim();
  const vals=Object.values(o).filter(v=>typeof v==="string"&&v.trim());
@@ -1584,59 +1790,6 @@ function ouvrirDetailCertification(o){
  backdrop.append(card);
  if(voile)backdrop.append(voile);
  document.body.append(backdrop);
-}
-
-function tuileCertification(o){
- const titre=o.Nom||o.Name||o.Titre||"Certification";
- const {libelle}=extraireDistinctionCertif(o);
- const url=extraireUrlVisuel(o);
-
- const btn=el("button","",{type:"button",class:"certif-tuile",title:titre,"aria-label":titre});
- const cadre=el("div","",{class:"certif-visuel"});
- if(url){
-  const img=el("img","",{src:url,alt:`Visuel SNEP - ${titre}`,loading:"lazy"});
-  img.onerror=()=>img.replaceWith(el("span",titre,{class:"visuel-fallback"}));
-  cadre.append(img);
- }else{
-  cadre.append(el("span",titre,{class:"visuel-fallback"}));
- }
- btn.append(cadre,el("span",titre,{class:"certif-titre"}));
- if(libelle)btn.append(el("span",libelle,{class:"certif-mention"}));
- btn.onclick=()=>ouvrirDetailCertification(o);
- return btn;
-}
-
-function rendrePageCertifications(zone){
- const items=data.Certifications||[];
- if(!items.length){
-  zone.append(el("p","Aucune certification disponible pour le moment."));
-  return;
- }
-
- const or=[];
- const platine=[];
- for(const o of items){
-  const {palier}=extraireDistinctionCertif(o);
-  if(palier==="platine")platine.push(o);
-  else or.push(o);
- }
-
- const sections=[
-  {titre:"Or",liste:or},
-  {titre:"Platine",liste:platine}
- ].filter(s=>s.liste.length);
-
- sections.forEach((sec,index)=>{
-  const bloc=el("section","",{class:"son-ere-section"});
-  bloc.append(el("h2",sec.titre,{class:"son-ere-titre"}));
-  const grid=el("div","",{class:"certifs-grid"});
-  sec.liste.forEach(o=>grid.append(tuileCertification(o)));
-  bloc.append(grid);
-  if(index<sections.length-1){
-   bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
-  }
-  zone.append(bloc);
- });
 }
  
  function ajouterFiltre(page,cat,dessiner){
@@ -1820,7 +1973,7 @@ function pageMedias(page){
   }else if(vue=="certifs"){
  appliquerAmbiance(null);
  p.append(el("h1","Certifications"));
- ajouterFiltre(p,"Certifications",rendrePageCertifications);
+ rendrePageCertifications(p);
  }else if(vue=="visuels"){
   appliquerAmbiance(null);
   p.append(el("h1","Visuels"));
