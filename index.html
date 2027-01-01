@@ -1047,17 +1047,16 @@ const estTeaseOui=/^oui\b/i.test(valeurTease);
 const lienTeasing=estTeaseOui?extraireLienTeasingReleased(o):"";
 
 if(estTeaseOui){
- const dt=el("dt","Teasé");
- const dd=el("dd");
+ const blocTease=el("p","",{class:"son-album"});
+ blocTease.append("Teasé : ");
  if(lienTeasing){
   const a=el("a","Oui",{href:lienTeasing,target:"_blank",rel:"noopener"});
-  a.style.color="var(--or)";
-  a.style.fontWeight="600";
-  dd.append(a);
+  a.onclick=e=>e.stopPropagation();
+  blocTease.append(a);
  }else{
-  dd.textContent="Oui";
+  blocTease.append("Oui");
  }
- lignesDetail.unshift(["__TEASE__",dd]); // ou rends dt/dd juste après le dl
+ card.append(blocTease);
 }
 
  const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
