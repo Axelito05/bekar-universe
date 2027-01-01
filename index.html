@@ -1260,38 +1260,6 @@ function rendrePageVisuels(zone){
  }
 
  const parEre=new Map();
- for(const o of base){
-  const ere=(o.era||"Autres").trim()||"Autres";
-  if(!parEre.has(ere))parEre.set(ere,[]);
-  parEre.get(ere).push(o);
- }
- 
- ordresEres.forEach((ere,index)=>{
-  const theme=themePlaneteEra(ere);
-  const bloc=el("section","",{class:"son-ere-section"});
-  const h2=el("h2",ere,{class:"son-ere-titre"});
-  bloc.append(h2);
-
-  const grid=el("div","",{class:"visuels-grid"});
-  parEre.get(ere).forEach(o=>grid.append(tuileVisuel(o)));
-  bloc.append(grid);
-
-  if(index<ordresEres.length-1){
-   bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
-  }
-  zone.append(bloc);
- });
-}
-
-function rendrePageVisuels(zone){
- zone.classList.add("visuels-page");
- const base=data.Visuels||[];
- if(!base.length){
-  zone.append(el("p","Aucun visuel disponible pour le moment."));
-  return;
- }
-
- const parEre=new Map();
  const indexParCleNorm=new Map();
  for(const o of base){
   const ere=(o.era||"Autres").trim()||"Autres";
@@ -1322,6 +1290,23 @@ function rendrePageVisuels(zone){
    clesDejaAjoutees.add(ere);
   }
  }
+ 
+ ordresEres.forEach((ere,index)=>{
+  const theme=themePlaneteEra(ere);
+  const bloc=el("section","",{class:"son-ere-section"});
+  const h2=el("h2",ere,{class:"son-ere-titre"});
+  bloc.append(h2);
+
+  const grid=el("div","",{class:"visuels-grid"});
+  parEre.get(ere).forEach(o=>grid.append(tuileVisuel(o)));
+  bloc.append(grid);
+
+  if(index<ordresEres.length-1){
+   bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
+  }
+  zone.append(bloc);
+ });
+}
  
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
