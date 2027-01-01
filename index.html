@@ -1265,22 +1265,6 @@ function rendrePageVisuels(zone){
   parEre.get(ere).push(o);
  }
 
-// 1. Récupère l'ordre de la Galaxie (adapte `eres` si ton tableau s'appelle autrement, ex. PLANETES)
-const ordreGalaxie = (typeof eres !== "undefined" && Array.isArray(eres))
-  ? eres.map(e => String(e).trim())
-  : [];
-
-// 2. Garde d'abord les ères de la Galaxie qui ont des visuels, puis le reste à la fin
-const presentes = [...parEre.keys()];
-const ordresEres = [
-  ...ordreGalaxie.filter(e => parEre.has(e)),
-  ...presentes.filter(e => !ordreGalaxie.includes(e))
-];
-
- const eresReference = Array.isArray(eres) ? eres.map(e => String(e).trim()) : [];
- const eresPresentes = [...parEre.keys()];
- 
-
  ordresEres.forEach((ere,index)=>{
   const theme=themePlaneteEra(ere);
   const bloc=el("section","",{class:"son-ere-section"});
