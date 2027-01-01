@@ -346,6 +346,39 @@ filter:brightness(0) invert(1);
 .filtre-eres button[aria-pressed="true"]::before{content:"✓ "}
 .tri-options button{background:var(--voile)}
 .medias-grid + h2.son-ere-titre{margin-top:40px}
+
+/* Certifications */
+.certifs-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:14px
+}
+@media (max-width:760px){.certifs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.certifs-grid{grid-template-columns:1fr}}
+
+.certif-tuile{
+ display:flex;flex-direction:column;align-items:center;gap:10px;
+ padding:14px;border-radius:16px;
+ border:1px solid #ffffff26;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--voile) 45%,#120f2e),#120f2e 82%);
+ color:#fff;cursor:pointer;text-align:center
+}
+.certif-tuile:hover{border-color:var(--or)}
+.certif-visuel{
+ width:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;
+ background:#070614;display:grid;place-items:center;border:1px solid #ffffff1a
+}
+.certif-visuel img{
+ width:100%;height:100%;object-fit:contain;display:block
+}
+.certif-titre{font-family:Unbounded,sans-serif;font-size:13px;line-height:1.3;color:#fff}
+.certif-mention{font-size:13px;color:var(--or);font-weight:600}
+
+.certif-actions{
+ display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+ margin-top:14px
+}
+ 
 </style>
 </head>
 <body>
@@ -1373,6 +1406,238 @@ function rendrePageVisuels(zone){
   zone.append(bloc);
  });
 }
+
+ function normaliserTexteCertif(s){
+ return String(s||"")
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/\p{Diacritic}/gu,"")
+  .replace(/\s+/g," ")
+  .trim();
+}
+
+function extraireDistinctionCertif(o){
+ const entree=Object.entries(o).find(([k])=>/distinction|certification|niveau|mention|titre\s*certif|type/i.test(k));
+ const brut=(entree?.[1]||o.Distinction||o.Certification||o.Mention||"").trim();
+ const texteGlobal=[brut,o.Nom,o.Name,o.Titre,...Object.values(o)].filter(v=>typeof v==="string").join(" ");
+ const norm=normaliserTexteCertif(texteGlobal);
+
+ let palier="or";
+ if(/\b(platine|platinum|diamant|diamond)\b/.test(norm))palier="platine";
+ else if(/\b(or|gold)\b/.test(norm))palier="or";
+
+ let libelle=brut;
+ if(!libelle){
+  const support=/album|disque/i.test(norm)?"Disque":"Single";
+  libelle=palier==="platine"?`${support} de platine`:`${support} d'or`;
+ }
+ return {palier,libelle};
+}
+
+function extraireLienSnepCertif(o){
+ const entreeCle=Object.entries(o).find(([k,v])=>/^https?:\/\//i.test(v)&&/snep|visuel|certif|lien/i.test(k));
+ if(entreeCle)return entreeCle[1].trim();
+ const vals=Object.values(o).filter(v=>typeof v==="string"&&v.trim());
+ return vals.find(v=>/drive\.google\.com|snep/i.test(v))?.trim()
+  || vals.find(v=>/^https?:\/\//i.test(v))?.trim()
+  || "";
+}
+
+function trouverFicheReleasedPourCertif(o){
+ const cible=normaliserCle(analyserTitreReleased(o).titre);
+ const pool=data.Released||[];
+ return pool.find(item=>normaliserCle(analyserTitreReleased(item).titre)===cible)
+  || pool.find(item=>{
+   const t=normaliserCle(analyserTitreReleased(item).titre);
+   return t&&(t.includes(cible)||cible.includes(t));
+  })
+  || null;
+}
+
+function extraireLiensEcouteCertif(o,ficheSon){
+ const sources=[ficheSon,o].filter(Boolean);
+ let geniusUrl="";
+ const plateformes=[];
+ const clesConsommees=new Set();
+
+ for(const src of sources){
+  const ext=extraireLiensSpeciaux(src);
+  if(!geniusUrl&&ext.geniusUrl)geniusUrl=ext.geniusUrl;
+  ext.plateformes.forEach(p=>{
+   if(!plateformes.some(x=>x.cle===p.cle))plateformes.push(p);
+  });
+  ext.clesConsommees.forEach(k=>clesConsommees.add(k));
+ }
+ return {geniusUrl,plateformes,clesConsommees};
+}
+
+function ouvrirDetailCertification(o){
+ document.querySelector(".son-modal-backdrop")?.remove();
+ const titre=o.Nom||o.Name||o.Titre||"Certification";
+ const {libelle}=extraireDistinctionCertif(o);
+ const apercuUrl=extraireUrlVisuel(o);
+ const dlSnepUrl=extraireLienSnepCertif(o);
+ const ficheSon=trouverFicheReleasedPourCertif(o);
+ const {geniusUrl,plateformes}=extraireLiensEcouteCertif(o,ficheSon);
+ const theme=themePlaneteEra(o.era);
+
+ const backdrop=el("div","",{class:"son-modal-backdrop",role:"dialog","aria-modal":"true"});
+ const card=el("article","",{class:"son-modal"});
+ if(theme.constellation){
+  card.classList.add("est-constellation");
+  card.style.background="linear-gradient(135deg,color-mix(in srgb,var(--voile) 55%,#0e1433),#0b1026 85%)";
+ }else{
+  card.style.background=theme.fond;
+ }
+
+ const fermer=el("button","×",{type:"button",class:"son-fermer","aria-label":"Fermer"});
+ const detruire=()=>{backdrop.remove();document.removeEventListener("keydown",onKey)};
+ const onKey=e=>{
+  if(e.key!=="Escape")return;
+  const ouvert=backdrop.querySelector(".son-ecoute-overlay.ouvert");
+  ouvert?ouvert.classList.remove("ouvert"):detruire();
+ };
+ fermer.onclick=detruire;
+ backdrop.onclick=e=>{if(e.target===backdrop)detruire()};
+ document.addEventListener("keydown",onKey);
+
+ card.append(fermer,el("h2",titre));
+ if(libelle)card.append(el("p",libelle,{class:"son-album"}));
+ if(o.era)card.append(el("span",o.era,{class:"son-era"}));
+
+ if(apercuUrl){
+  const img=el("img","",{src:apercuUrl,alt:`Certification SNEP - ${titre}`,loading:"lazy"});
+  img.style.cssText="width:100%;max-height:52vh;object-fit:contain;border-radius:12px;margin:8px 0 16px;display:block;background:#070614";
+  card.append(img);
+ }
+
+ const clesExclues=new Set(["era","Era","Nom","Name","Titre","Distinction","Certification","Mention"]);
+ const infos=Object.entries(o).filter(([k,v])=>v&&!clesExclues.has(k)&&!/^https?:\/\//i.test(v)&&!/^visuels\//i.test(v));
+ if(infos.length){
+  const dl=el("dl");
+  infos.forEach(([k,v])=>dl.append(el("dt",k),el("dd",v)));
+  card.append(dl);
+ }
+
+ const actions=el("div","",{class:"certif-actions"});
+
+ // 1. Bouton "Télécharger la certif" -> Lien visuel SNEP
+ if(dlSnepUrl){
+  actions.append(el("a","Télécharger la certif",{
+   href:dlSnepUrl,
+   target:"_blank",
+   rel:"noopener",
+   class:"visuel-btn-dl"
+  }));
+ }
+
+ // 2. Icône "Page" -> fiche du morceau dans Sons
+ const btnPage=el("button","",{type:"button",class:"son-icone-btn",title:"Fiche dans Sons"});
+ btnPage.append(
+  el("span","📄",{"aria-hidden":"true"}),
+  el("span","Page")
+ );
+ btnPage.onclick=()=>{
+  detruire();
+  if(ficheSon){
+   location.hash="#sons";
+   setTimeout(()=>ouvrirDetailReleased(ficheSon),60);
+  }else if(o.era){
+   location.hash="#ere/"+encodeURIComponent(o.era.trim());
+  }else{
+   location.hash="#sons";
+  }
+ };
+ actions.append(btnPage);
+
+ // 3. Icône Genius (même système que Sons / Released)
+ if(geniusUrl){
+  const g=el("a","",{href:geniusUrl,target:"_blank",rel:"noopener",class:"son-icone-btn",title:"Genius"});
+  g.append(el("img","",{src:"Genius_logo.ico",alt:"",class:"icone-genius",width:"18",height:"18"}),el("span","Genius"));
+  actions.append(g);
+ }
+
+ // 4. Bouton unique "Écouter" -> pop-up plateformes (sans player YouTube)
+ let voile=null;
+ if(plateformes.length){
+  const btnEcouter=el("button","",{type:"button",class:"son-icone-btn",title:"Écouter"});
+  btnEcouter.append(creerBoutonSvg(ICONES_APPS.musique,"Écouter"),el("span","Écouter"));
+  voile=el("div","",{class:"son-ecoute-overlay"});
+  const menu=el("div","",{class:"son-menu-ecoute"});
+  const entete=el("div","",{class:"son-menu-ecoute-titre"});
+  const croix=el("button","×",{type:"button",class:"son-menu-ecoute-fermer","aria-label":"Fermer la liste"});
+  entete.append(el("span","Écouter sur"),croix);
+  menu.append(entete);
+  plateformes.forEach(p=>{
+   const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien",role:"menuitem"});
+   a.append(creerIconePlateforme(p.cle,p.nom),el("span",p.nom));
+   menu.append(a);
+  });
+  voile.append(menu);
+  btnEcouter.onclick=()=>voile.classList.add("ouvert");
+  croix.onclick=()=>voile.classList.remove("ouvert");
+  voile.onclick=e=>{if(e.target===voile)voile.classList.remove("ouvert")};
+  actions.append(btnEcouter);
+ }
+
+ card.append(actions);
+ backdrop.append(card);
+ if(voile)backdrop.append(voile);
+ document.body.append(backdrop);
+}
+
+function tuileCertification(o){
+ const titre=o.Nom||o.Name||o.Titre||"Certification";
+ const {libelle}=extraireDistinctionCertif(o);
+ const url=extraireUrlVisuel(o);
+
+ const btn=el("button","",{type:"button",class:"certif-tuile",title:titre,"aria-label":titre});
+ const cadre=el("div","",{class:"certif-visuel"});
+ if(url){
+  const img=el("img","",{src:url,alt:`Visuel SNEP - ${titre}`,loading:"lazy"});
+  img.onerror=()=>img.replaceWith(el("span",titre,{class:"visuel-fallback"}));
+  cadre.append(img);
+ }else{
+  cadre.append(el("span",titre,{class:"visuel-fallback"}));
+ }
+ btn.append(cadre,el("span",titre,{class:"certif-titre"}));
+ if(libelle)btn.append(el("span",libelle,{class:"certif-mention"}));
+ btn.onclick=()=>ouvrirDetailCertification(o);
+ return btn;
+}
+
+function rendrePageCertifications(zone){
+ const items=data.Certifications||[];
+ if(!items.length){
+  zone.append(el("p","Aucune certification disponible pour le moment."));
+  return;
+ }
+
+ const or=[];
+ const platine=[];
+ for(const o of items){
+  const {palier}=extraireDistinctionCertif(o);
+  if(palier==="platine")platine.push(o);
+  else or.push(o);
+ }
+
+ const sections=[
+  {titre:"Or",liste:or},
+  {titre:"Platine",liste:platine}
+ ].filter(s=>s.liste.length);
+
+ sections.forEach((sec,index)=>{
+  const bloc=el("section","",{class:"son-ere-section"});
+  bloc.append(el("h2",sec.titre,{class:"son-ere-titre"}));
+  const grid=el("div","",{class:"certifs-grid"});
+  sec.liste.forEach(o=>grid.append(tuileCertification(o)));
+  bloc.append(grid);
+  if(index<sections.length-1){
+   bloc.append(el("div","",{class:"son-ere-separateur","aria-hidden":"true"}));
+  }
+  zone.append(bloc);
+ });
+}
  
  function ajouterFiltre(page,cat,dessiner){
  const ouvrir=el("button","",{type:"button",class:"filtre-bouton","aria-expanded":"false"});
@@ -1552,6 +1817,10 @@ function pageMedias(page){
   appliquerAmbiance(null);
   p.append(el("h1","Clips"));
   ajouterFiltre(p,"Clips",zone=>listeMedias(zone,["Clips"],()=>true,true,true));
+  }else if(vue=="certifs"){
+ appliquerAmbiance(null);
+ p.append(el("h1","Certifications"));
+ ajouterFiltre(p,"Certifications",rendrePageCertifications);
  }else if(vue=="visuels"){
   appliquerAmbiance(null);
   p.append(el("h1","Visuels"));
