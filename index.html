@@ -1724,10 +1724,41 @@ function extraireLiensEcouteCertif(o, ficheSon) {
   return { geniusUrl, plateformes, clesConsommees };
 }
 
+function trouverPlaneteCertif(o){
+ const listeEres=(typeof eres!=="undefined"&&Array.isArray(eres))?eres:[];
+ const candidats=[o.era,o.Projet,o.Album,o.Nom,o.Name,o.Titre]
+  .filter(Boolean)
+  .map(v=>normaliserTitrePiste(String(v)));
+ const texteGlobal=candidats.join(" ");
+
+ // 1. Correspondance directe avec une ère existante de la Galaxie (`eres`)
+ for(const ere of listeEres){
+  const cleEre=normaliserCle(ere);
+  if(cleEre&&candidats.some(c=>c===cleEre||c.includes(cleEre)||cleEre.includes(c))){
+   return ere.trim();
+  }
+ }
+
+ // 2. Correspondances explicites pour les albums certifiés
+ if(/\bmirasierra\b/.test(texteGlobal)){
+  return listeEres.find(e=>/mirasierra/i.test(e))||"Mirasierra";
+ }
+ if(/\balba\b/.test(texteGlobal)){
+  return listeEres.find(e=>/\balba\b/i.test(e)&&!/heure\s*bleue/i.test(e))||"Alba";
+ }
+ if(/plus\s*fort/.test(texteGlobal)){
+  return listeEres.find(e=>/plus\s*fort\s*que\s*l['’]?\s*orage/i.test(e))
+   ||listeEres.find(e=>/plus\s*fort/i.test(e))
+   ||"Plus Fort Que l'Orage";
+ }
+
+ return (o.era||"").trim()||null;
+}
+ 
 function ouvrirDetailCertification(o){
  document.querySelector(".son-modal-backdrop")?.remove();
  const titre=o.Nom||o.Name||o.Titre||"Certification";
- const {libelle}=extraireDistinctionCertif(o);
+ const {format,libelle}=extraireDistinctionCertif(o);
  const apercuUrl=extraireUrlVisuel(o);
  const dlSnepUrl=extraireLienSnepCertif(o);
  const ficheSon=trouverFicheReleasedPourCertif(o);
@@ -1790,8 +1821,14 @@ function ouvrirDetailCertification(o){
   el("span","📄",{"aria-hidden":"true"}),
   el("span","Page")
  );
+ btnPage.title=format==="disque"?"Page de la planète":"Fiche dans Sons";
  btnPage.onclick=()=>{
   detruire();
+  if(format==="disque"){
+   const planete=trouverPlaneteCertif(o);
+   location.hash=planete?"#ere/"+encodeURIComponent(planete):"#galaxie";
+   return;
+  }
   if(ficheSon){
    location.hash="#sons";
    setTimeout(()=>ouvrirDetailReleased(ficheSon),60);
