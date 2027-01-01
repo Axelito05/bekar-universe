@@ -337,6 +337,13 @@ filter:brightness(0) invert(1);
 .filtre-eres button[aria-pressed="true"]{border-color:var(--or);box-shadow:0 0 12px var(--or)}
 .son-ere-section[hidden]{display:none!important}
 .filtre-actif .son-ere-separateur{display:none}
+.filtre-bouton{
+ padding:10px 18px;margin-bottom:14px;border-radius:999px;cursor:pointer;
+ background:var(--voile);color:var(--lait);border:1px solid var(--or);
+ font:600 14px Figtree,sans-serif
+}
+.filtre-eres[hidden]{display:none}
+.filtre-eres button[aria-pressed="true"]::before{content:"✓ "}
  
 </style>
 </head>
@@ -1367,32 +1374,54 @@ function rendrePageVisuels(zone){
 }
  
  function ajouterFiltre(page,cat,dessiner){
+ const ouvrir=el("button","",{type:"button",class:"filtre-bouton","aria-expanded":"false"});
  const barre=el("div","",{class:"filtre-eres",role:"group","aria-label":"Filtrer par ère"});
  const zone=el("div");
+ const choix=new Set();
+ barre.hidden=true;
  const presentes=eres.filter(e=>(data[cat]||[]).some(o=>normaliserCle(o.era)===normaliserCle(e)));
 
- const choisir=(ere,bouton)=>{
-  [...barre.children].forEach(b=>b.setAttribute("aria-pressed",String(b===bouton)));
+ const maj=()=>{
+  ouvrir.textContent="Filtrer"+(choix.size?" ("+choix.size+")":"")+(barre.hidden?" ▾":" ▴");
+  [...barre.children].forEach(b=>{
+   if(b.dataset.ere)b.setAttribute("aria-pressed",String(choix.has(normaliserCle(b.dataset.ere))));
+  });
   zone.replaceChildren();
-  zone.classList.toggle("filtre-actif",Boolean(ere));
+  zone.classList.toggle("filtre-actif",choix.size>0);
+  const garde=ere=>!choix.size||choix.has(normaliserCle(ere));
   const tout=data[cat];
-  if(ere&&cat!=="Released")data[cat]=tout.filter(o=>normaliserCle(o.era)===normaliserCle(ere));
+  if(cat!=="Released")data[cat]=(tout||[]).filter(o=>garde(o.era));
   dessiner(zone);
   data[cat]=tout;
-  if(ere&&cat==="Released")zone.querySelectorAll(".son-ere-section").forEach(s=>{
-   s.hidden=normaliserCle(s.querySelector("h2").textContent)!==normaliserCle(ere);
+  if(cat==="Released")zone.querySelectorAll(".son-ere-section").forEach(s=>{
+   s.hidden=!garde(s.querySelector("h2").textContent);
   });
  };
 
- ["",...presentes].forEach(ere=>{
-  const b=el("button",ere||"Tout",{type:"button"});
-  b.style.background=(ere&&themePlaneteEra(ere).fond)||"linear-gradient(135deg,#211e55,#0b1026)";
-  b.onclick=()=>choisir(ere,b);
+ presentes.forEach(ere=>{
+  const b=el("button",ere,{type:"button","data-ere":ere});
+  b.style.background=themePlaneteEra(ere).fond||"linear-gradient(135deg,#211e55,#0b1026)";
+  b.onclick=()=>{
+   const cle=normaliserCle(ere);
+   choix.has(cle)?choix.delete(cle):choix.add(cle);
+   maj();
+  };
   barre.append(b);
  });
 
- page.append(barre,zone);
- choisir("",barre.firstChild);
+ const effacer=el("button","Tout afficher",{type:"button"});
+ effacer.style.background="transparent";
+ effacer.onclick=()=>{choix.clear();maj()};
+ barre.append(effacer);
+
+ ouvrir.onclick=()=>{
+  barre.hidden=!barre.hidden;
+  ouvrir.setAttribute("aria-expanded",String(!barre.hidden));
+  maj();
+ };
+
+ page.append(ouvrir,barre,zone);
+ maj();
 }
  
  function afficher(){
