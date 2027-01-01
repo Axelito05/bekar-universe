@@ -874,6 +874,49 @@ const PLATEFORMES_ECOUTE=[
  {cle:"apple",nom:"Apple Music",test:(k,v)=>/apple/i.test(k)||/music\.apple\.com/i.test(v)}
 ];
 
+const LIENS_ALBUMS_CERTIFS = {
+  mirasierra: {
+    geniusUrl: "https://genius.com/albums/Bekar/Mirasierra",
+    plateformes: [
+      { cle: "spotify", nom: "Spotify", url: "https://open.spotify.com/album/4nj1IjrPD6xGNmgZDsUqcp?si=r9FAy356RZiMMh5wvANUuQ" },
+      { cle: "deezer", nom: "Deezer", url: "https://link.deezer.com/s/35p2c3vCHrDchrTlQ0lKR" },
+      { cle: "apple", nom: "Apple Music", url: "https://music.apple.com/fr/album/mirasierra/1613382374" },
+      { cle: "youtube", nom: "YouTube", url: "https://www.youtube.com/playlist?list=OLAK5uy_n90igX6qF-fUimrkcP279fK2Hk8z0y-KA" }
+    ]
+  },
+  alba: {
+    geniusUrl: "https://genius.com/albums/Bekar/Alba",
+    plateformes: [
+      { cle: "spotify", nom: "Spotify", url: "https://open.spotify.com/album/656wbdTo5GN7og0NYBjUY8?si=X-jQCrRWR2aav-PuqF4_cw" },
+      { cle: "deezer", nom: "Deezer", url: "https://link.deezer.com/s/35p2dt6wVdWqmU2kZCO8H" },
+      { cle: "apple", nom: "Apple Music", url: "https://music.apple.com/fr/album/alba/6792588960" },
+      { cle: "youtube", nom: "YouTube", url: "https://www.youtube.com/playlist?list=OLAK5uy_kUoduUnu8ABpD24bKM_wwzlLSfOXy_CYo" }
+    ]
+  },
+  "plus fort que l'orage": {
+    geniusUrl: "https://genius.com/albums/Bekar/Plus-fort",
+    plateformes: [
+      { cle: "spotify", nom: "Spotify", url: "https://open.spotify.com/album/6M0h47TYLEpxC8cxC0BsIk?si=JNM_cIgiS8ObIRviIQYZ8Q" },
+      { cle: "deezer", nom: "Deezer", url: "https://link.deezer.com/s/35p2f2RyaazDw6c5tF33D" },
+      { cle: "apple", nom: "Apple Music", url: "https://music.apple.com/fr/album/plus-fort/1733215838" },
+      { cle: "youtube", nom: "YouTube", url: "https://www.youtube.com/playlist?list=OLAK5uy_l1_Lynx8hgH9r7ejvbMoR5tptR__8PuZE" }
+    ]
+  }
+};
+
+function trouverLiensAlbumCertif(o) {
+  const brut = [o.Nom, o.Name, o.Titre, o.Album, o.Projet, o.era]
+    .filter(Boolean)
+    .join(" ");
+  const norm = normaliserTitrePiste(brut);
+
+  if (/\bmirasierra\b/.test(norm)) return LIENS_ALBUMS_CERTIFS.mirasierra;
+  if (/\balba\b/.test(norm)) return LIENS_ALBUMS_CERTIFS.alba;
+  if (/plus fort/.test(norm)) return LIENS_ALBUMS_CERTIFS["plus fort que l'orage"];
+
+  return null;
+}
+ 
 function extraireLiensSpeciaux(o){
  let geniusUrl="";
  const plateformes=[];
@@ -1660,21 +1703,25 @@ function trouverFicheReleasedPourCertif(o){
   || null;
 }
 
-function extraireLiensEcouteCertif(o,ficheSon){
- const sources=[ficheSon,o].filter(Boolean);
- let geniusUrl="";
- const plateformes=[];
- const clesConsommees=new Set();
+function extraireLiensEcouteCertif(o, ficheSon) {
+  const { format } = extraireDistinctionCertif(o);
+  const albumMap = format === "disque" ? trouverLiensAlbumCertif(o) : null;
 
- for(const src of sources){
-  const ext=extraireLiensSpeciaux(src);
-  if(!geniusUrl&&ext.geniusUrl)geniusUrl=ext.geniusUrl;
-  ext.plateformes.forEach(p=>{
-   if(!plateformes.some(x=>x.cle===p.cle))plateformes.push(p);
-  });
-  ext.clesConsommees.forEach(k=>clesConsommees.add(k));
- }
- return {geniusUrl,plateformes,clesConsommees};
+  const sources = [ficheSon, o].filter(Boolean);
+  let geniusUrl = albumMap?.geniusUrl || "";
+  const plateformes = albumMap ? [...albumMap.plateformes] : [];
+  const clesConsommees = new Set();
+
+  for (const src of sources) {
+    const ext = extraireLiensSpeciaux(src);
+    if (!geniusUrl && ext.geniusUrl) geniusUrl = ext.geniusUrl;
+    ext.plateformes.forEach(p => {
+      if (!plateformes.some(x => x.cle === p.cle)) plateformes.push(p);
+    });
+    ext.clesConsommees.forEach(k => clesConsommees.add(k));
+  }
+
+  return { geniusUrl, plateformes, clesConsommees };
 }
 
 function ouvrirDetailCertification(o){
