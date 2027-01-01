@@ -853,7 +853,6 @@ function ouvrirDetailReleased(o){
    entete.append(el("span","Écouter sur"),croix);
    menu.append(entete);
    plateformes.forEach(p=>{
-   plateformes.forEach(p=>{
     const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien",role:"menuitem"});
     a.append(creerIconePlateforme(p.cle,p.nom),el("span",p.nom));
     menu.append(a);
