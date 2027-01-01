@@ -910,9 +910,12 @@ function trouverLiensAlbumCertif(o) {
     .join(" ");
   const norm = normaliserTitrePiste(brut);
 
+  if (/plus\s*fort\s*que\s*l\s*orage|\borage\b/.test(norm)) {
+    return LIENS_ALBUMS_CERTIFS["plus fort que l'orage"];
+  }
   if (/\bmirasierra\b/.test(norm)) return LIENS_ALBUMS_CERTIFS.mirasierra;
   if (/\balba\b/.test(norm)) return LIENS_ALBUMS_CERTIFS.alba;
-  if (/plus fort/.test(norm)) return LIENS_ALBUMS_CERTIFS["plus fort que l'orage"];
+  if (/\bplus\s*fort\b/.test(norm)) return LIENS_ALBUMS_CERTIFS["plus fort que l'orage"];
 
   return null;
 }
@@ -1724,35 +1727,45 @@ function extraireLiensEcouteCertif(o, ficheSon) {
   return { geniusUrl, plateformes, clesConsommees };
 }
 
-function trouverPlaneteCertif(o){
- const listeEres=(typeof eres!=="undefined"&&Array.isArray(eres))?eres:[];
- const candidats=[o.era,o.Projet,o.Album,o.Nom,o.Name,o.Titre]
-  .filter(Boolean)
-  .map(v=>normaliserTitrePiste(String(v)));
- const texteGlobal=candidats.join(" ");
+function trouverPlaneteCertif(o) {
+  const listeEres = (typeof eres !== "undefined" && Array.isArray(eres)) ? eres : [];
+  const candidatsBruts = [o.era, o.Projet, o.Album, o.Nom, o.Name, o.Titre]
+    .filter(Boolean)
+    .map(v => String(v).trim());
+  const candidatsNorm = candidatsBruts.map(v => normaliserTitrePiste(v));
+  const texteGlobal = candidatsNorm.join(" ");
 
- // 1. Correspondance directe avec une ère existante de la Galaxie (`eres`)
- for(const ere of listeEres){
-  const cleEre=normaliserCle(ere);
-  if(cleEre&&candidats.some(c=>c===cleEre||c.includes(cleEre)||cleEre.includes(c))){
-   return ere.trim();
+  // 1. Cas explicite : "Plus fort que l'orage" (prioritaire sur "Plus fort")
+  if (/plus\s*fort\s*que\s*l\s*orage|\borage\b/.test(texteGlobal)) {
+    return (
+      listeEres.find(e => /plus\s*fort\s*que\s*l['’]?\s*orage/i.test(e)) ||
+      listeEres.find(e => /\borage\b/i.test(e)) ||
+      "Plus Fort Que l'Orage"
+    );
   }
- }
 
- // 2. Correspondances explicites pour les albums certifiés
- if(/\bmirasierra\b/.test(texteGlobal)){
-  return listeEres.find(e=>/mirasierra/i.test(e))||"Mirasierra";
- }
- if(/\balba\b/.test(texteGlobal)){
-  return listeEres.find(e=>/\balba\b/i.test(e)&&!/heure\s*bleue/i.test(e))||"Alba";
- }
- if(/plus\s*fort/.test(texteGlobal)){
-  return listeEres.find(e=>/plus\s*fort\s*que\s*l['’]?\s*orage/i.test(e))
-   ||listeEres.find(e=>/plus\s*fort/i.test(e))
-   ||"Plus Fort Que l'Orage";
- }
+  // 2. Autres correspondances explicites d'albums certifiés
+  if (/\bmirasierra\b/.test(texteGlobal)) {
+    return listeEres.find(e => /mirasierra/i.test(e)) || "Mirasierra";
+  }
+  if (/\balba\b/.test(texteGlobal)) {
+    return (
+      listeEres.find(e => /\balba\b/i.test(e) && !/heure\s*bleue/i.test(e)) ||
+      "Alba"
+    );
+  }
 
- return (o.era||"").trim()||null;
+  // 3. Correspondance exacte (ou sans ponctuation finale) avec `eres`
+  for (const ere of listeEres) {
+    const cleEre = normaliserCle(ere);
+    if (cleEre && candidatsNorm.some(c => c === cleEre)) {
+      return ere.trim();
+    }
+  }
+
+  // 4. Repli sur la première ère candidate nettoyée
+  const eraPropre = (o.era || "").trim().replace(/\.+$/, "");
+  return eraPropre || null;
 }
  
 function ouvrirDetailCertification(o){
