@@ -972,16 +972,28 @@ function trouverCleTeaseReleased(o){
  return Object.keys(o).find(k=>/teas[ée]/i.test(k.trim()))||null;
 }
 
-function extraireLienTeasingReleased(o){
- // 1. Si une colonne dédiée contient déjà une URL (ex. "Lien teasing", "Teaser", etc.)
- for(const [k,v] of Object.entries(o)){
-  if(!v||typeof v!=="string")continue;
-  if(/teas|teaser/i.test(k)&&/^https?:\/\//i.test(v.trim()))return v.trim();
- }
- // 2. Sinon, cherche un lien Drive ou YouTube dans les valeurs de la ligne
- const vals=Object.values(o).filter(v=>typeof v==="string"&&v.trim());
- return vals.find(v=>/drive\.google\.com|youtu\.?be/i.test(v))?.trim()||"";
-} 
+function extraireLienTeasingReleased(o) {
+  // 1. Colonnes explicitement dédiées au teasing dans le Sheets
+  for (const [k, v] of Object.entries(o)) {
+    if (!v || typeof v !== "string") continue;
+    const s = v.trim();
+    if (/lien.*teas|teas.*lien|teaser|teasing/i.test(k) && /^https?:\/\//i.test(s)) {
+      return s;
+    }
+  }
+
+  // 2. Si la colonne "Teasé / Teasés" contient directement une URL
+  const cleTease = trouverCleTeaseReleased(o);
+  if (cleTease) {
+    const val = String(o[cleTease] || "").trim();
+    const matchUrl = val.match(/https?:\/\/\S+/i);
+    if (matchUrl) return matchUrl[0];
+  }
+
+  // 3. Repli uniquement sur un lien Drive explicite (évite de reprendre la vidéo YouTube principale)
+  const vals = Object.values(o).filter(v => typeof v === "string" && v.trim());
+  return vals.find(v => /(?:drive\.google\.com|docs\.google\.com)/i.test(v))?.trim() || "";
+}
  
 function ouvrirDetailReleased(o){
  document.querySelector(".son-modal-backdrop")?.remove();
@@ -1020,52 +1032,55 @@ function ouvrirDetailReleased(o){
  if(cleAlbum)card.append(el("p","Album : "+o[cleAlbum].trim(),{class:"son-album"}));
  if(o.era)card.append(el("span",o.era,{class:"son-era"}));
 
-const cleTease=trouverCleTeaseReleased(o);
-const clesExclues=new Set([
- "era","Era","Nom","Name","Nom vidéo","Titre",
- "Prod","Compositeur","Compositeur(s)","Producteur","Beatmaker","instru",
- "Feat","Featuring","Feat."
+const cleTease = trouverCleTeaseReleased(o);
+const clesExclues = new Set([
+  "era", "Era", "Nom", "Name", "Nom vidéo", "Titre",
+  "Prod", "Compositeur", "Compositeur(s)", "Producteur", "Beatmaker", "instru",
+  "Feat", "Featuring", "Feat."
 ]);
-if(cleAlbum)clesExclues.add(cleAlbum);
-if(cleTease)clesExclues.add(cleTease);
- const priorite=k=>{
-  const n=k.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
-  return /commentaire/.test(n)?1:/duree/.test(n)?2:3;
- };
- const lignesDetail=Object.entries(o)
-  .filter(([k,v])=>v&&!clesExclues.has(k)&&!/^https?:\/\//.test(v))
-  .sort((a,b)=>priorite(a[0])-priorite(b[0]));
- if(compos)lignesDetail.unshift(["Compositeur(s)",compos]);
- if(lignesDetail.length){
-  const dl=el("dl");
-  lignesDetail.forEach(([k,v])=>dl.append(el("dt",k),el("dd",v)));
+if (cleAlbum) clesExclues.add(cleAlbum);
+if (cleTease) clesExclues.add(cleTease);
+
+const priorite = k => {
+  const n = k.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+  return /commentaire/.test(n) ? 1 : /duree/.test(n) ? 2 : 3;
+};
+const lignesDetail = Object.entries(o)
+  .filter(([k, v]) => v && !clesExclues.has(k) && !/^https?:\/\//.test(v))
+  .sort((a, b) => priorite(a[0]) - priorite(b[0]));
+if (compos) lignesDetail.unshift(["Compositeur(s)", compos]);
+
+if (lignesDetail.length) {
+  const dl = el("dl");
+  lignesDetail.forEach(([k, v]) => dl.append(el("dt", k), el("dd", v)));
   card.append(dl);
- }
-
-const valeurTease=cleTease?String(o[cleTease]||"").trim():"";
-const estTeaseOui=/^oui\b/i.test(valeurTease);
-const lienTeasing=estTeaseOui?extraireLienTeasingReleased(o):"";
-
-if(estTeaseOui){
- const blocTease=el("p","",{class:"son-album"});
- blocTease.append("Teasé : ");
- if(lienTeasing){
-  const a=el("a","Oui",{href:lienTeasing,target:"_blank",rel:"noopener"});
-  a.onclick=e=>e.stopPropagation();
-  blocTease.append(a);
- }else{
-  blocTease.append("Oui");
- }
- card.append(blocTease);
 }
 
- const {geniusUrl,plateformes,clesConsommees}=extraireLiensSpeciaux(o);
- if(lienTeasing){
- for(const [k,v] of Object.entries(o)){
-  if(v&&v.trim()===lienTeasing)clesConsommees.add(k);
- }
+const valeurTease = cleTease ? String(o[cleTease] || "").trim() : "";
+const estTeaseOui = /^(oui|yes|true|1)\b/i.test(valeurTease);
+const lienTeasing = estTeaseOui ? extraireLienTeasingReleased(o) : "";
+
+if (estTeaseOui) {
+  const blocTease = el("p", "", { class: "son-album" });
+  blocTease.append("Teasé : ");
+  if (lienTeasing) {
+    const a = el("a", "Oui", { href: lienTeasing, target: "_blank", rel: "noopener" });
+    a.onclick = e => e.stopPropagation();
+    blocTease.append(a);
+  } else {
+    blocTease.append("Oui");
+  }
+  card.append(blocTease);
 }
 
+ const { geniusUrl, plateformes, clesConsommees } = extraireLiensSpeciaux(o);
+if (lienTeasing) {
+  for (const [k, v] of Object.entries(o)) {
+    if (v && v.trim() === lienTeasing && !/youtube|yt|spotify|deezer|apple/i.test(k)) {
+      clesConsommees.add(k);
+    }
+  }
+}
  
  let voile=null;
  if(geniusUrl||plateformes.length){
