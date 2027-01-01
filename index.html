@@ -344,7 +344,7 @@ filter:brightness(0) invert(1);
 }
 .filtre-eres[hidden]{display:none}
 .filtre-eres button[aria-pressed="true"]::before{content:"✓ "}
- 
+.tri-options button{background:var(--voile)}
 </style>
 </head>
 <body>
@@ -1423,6 +1423,75 @@ function rendrePageVisuels(zone){
  page.append(ouvrir,barre,zone);
  maj();
 }
+
+function dateMedia(o){
+ const cle=Object.keys(o).find(k=>/date|parution|publication|sortie/i.test(k)&&o[k]);
+ if(!cle)return null;
+ const v=o[cle].toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
+ let m=v.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+ if(m)return Date.UTC(m[3].length==2?2000+Number(m[3]):Number(m[3]),m[2]-1,m[1]);
+ const mois=["janv","fevr","mars","avr","mai","juin","juil","aout","sept","oct","nov","dec"];
+ m=v.match(new RegExp("(\\d{1,2})?(?:er)?\\s*("+mois.join("|")+")[a-z]*\\.?\\s+(\\d{4})"));
+ if(m)return Date.UTC(m[3],mois.indexOf(m[2]),m[1]||1);
+ m=v.match(/20\d\d/);
+ return m?Date.UTC(m[0],0,1):null;
+}
+
+function pageMedias(page){
+ const options={recent:"De la plus récente à la plus ancienne",ancien:"De la plus ancienne à la plus récente",projet:"Par projet"};
+ let tri="recent";
+
+ const barreCats=el("div","",{class:"filtres-medias"});
+ const cases=["Interviews","Vidéos"].map(nom=>{
+  const inp=el("input","",{type:"checkbox"});inp.checked=true;
+  const lbl=el("label");lbl.append(inp,nom);barreCats.append(lbl);
+  return {nom,inp};
+ });
+ const ouvrir=el("button","Filtrer ▾",{type:"button",class:"filtre-bouton","aria-expanded":"false"});
+ const barre=el("div","",{class:"filtre-eres tri-options",role:"group","aria-label":"Trier"});
+ barre.hidden=true;
+ const zone=el("div");
+
+ const trier=sens=>(a,b)=>{
+  const x=dateMedia(a.o),y=dateMedia(b.o);
+  if(x===null||y===null)return (x===null)-(y===null);
+  return sens*(x-y);
+ };
+ const grille=items=>{
+  const g=el("div","",{class:"medias-grid"});
+  items.forEach(({o,c})=>g.append(tuileMedia(o,c,true,themePlaneteEra(o.era))));
+  return g;
+ };
+
+ const maj=()=>{
+  [...barre.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tri===tri)));
+  zone.replaceChildren();
+  const items=cases.filter(x=>x.inp.checked).flatMap(({nom})=>(data[nom]||[]).filter(o=>!estTikTok(o)).map(o=>({o,c:nom})));
+  if(!items.length){zone.append(el("p","Rien à afficher ici pour le moment."));return}
+  if(tri!=="projet"){zone.append(grille(items.sort(trier(tri==="recent"?-1:1))));return}
+
+  const rang=o=>{const i=eres.findIndex(e=>normaliserCle(e)===normaliserCle(o.era));return i<0?eres.length:i};
+  [...eres,"Autres"].forEach((ere,i)=>{
+   const groupe=items.filter(({o})=>rang(o)===i).sort(trier(1));
+   if(groupe.length)zone.append(el("h2",ere,{class:"son-ere-titre"}),grille(groupe));
+  });
+ };
+
+ Object.entries(options).forEach(([cle,texte])=>{
+  const b=el("button",texte,{type:"button","data-tri":cle});
+  b.onclick=()=>{tri=cle;maj()};
+  barre.append(b);
+ });
+ ouvrir.onclick=()=>{
+  barre.hidden=!barre.hidden;
+  ouvrir.textContent="Filtrer "+(barre.hidden?"▾":"▴");
+  ouvrir.setAttribute("aria-expanded",String(!barre.hidden));
+ };
+ cases.forEach(x=>x.inp.onchange=maj);
+
+ page.append(barreCats,ouvrir,barre,zone);
+ maj();
+}
  
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
@@ -1474,22 +1543,10 @@ function rendrePageVisuels(zone){
   const champ=el("input","",{type:"search",placeholder:"Un titre, une date, un nom…","aria-label":"Rechercher"}),res=el("div");
   champ.oninput=()=>{res.replaceChildren();const q=champ.value.toLowerCase();if(q.length>1)liste(res,Object.keys(LIENS),o=>Object.values(o).join(" ").toLowerCase().includes(q))};
   p.append(champ,res)
- }else if(vue=="medias"){
+  }else if(vue=="medias"){
   appliquerAmbiance(null);
   p.append(el("h1","Interviews et vidéos"));
-  const bar=el("div","",{class:"filtres-medias"});
-  const mk=(label,checked)=>{const inp=el("input","",{type:"checkbox"});inp.checked=checked;const lbl=el("label");lbl.append(inp,label);return{inp,lbl}};
-  const fInt=mk("Interviews",true),fVid=mk("Vidéos",true);
-  bar.append(fInt.lbl,fVid.lbl);
-  const zone=el("div");
-  const maj=()=>{
-   zone.replaceChildren();
-   const cats=[...(fInt.inp.checked?["Interviews"]:[]),...(fVid.inp.checked?["Vidéos"]:[])];
-   if(!cats.length){zone.append(el("p","Coche au moins une catégorie."));return}
-   listeMedias(zone,cats,()=>true,true,true);
-  };
-  fInt.inp.onchange=maj;fVid.inp.onchange=maj;
-  p.append(bar,zone);maj();
+  pageMedias(p);
   }else if(vue=="clips"){
   appliquerAmbiance(null);
   p.append(el("h1","Clips"));
