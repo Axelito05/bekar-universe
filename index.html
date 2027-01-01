@@ -245,6 +245,15 @@ display:block;
  color:var(--lait);text-decoration:none;font-size:14px;font-weight:600
 }
 .son-plateforme-lien:hover{background:var(--voile);border-color:var(--or);color:var(--or)}
+.son-plateforme-lien img.icone-plateforme{
+width:20px;
+height:20px;
+flex:0 0 20px;
+object-fit:contain;
+filter:brightness(0) invert(1);
+display:block;
+border-radius:4px;
+}
 .son-plateforme-lien svg{width:20px;height:20px;flex:none}
 </style>
 </head>
@@ -692,6 +701,10 @@ const ICONES_APPS={
  apple:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.6 2 1 0 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.7 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2.3-.9-2.3-2.7zM14.3 6.3c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2z"/></svg>`
 };
 
+const LOGOS_IMAGES={
+ deezer:"Logo_Deezer.png"
+}; 
+
 const PLATEFORMES_ECOUTE=[
  {cle:"spotify",nom:"Spotify",test:(k,v)=>/spotify/i.test(k)||/open\.spotify\.com|spotify\.com/i.test(v)},
  {cle:"deezer",nom:"Deezer",test:(k,v)=>/deezer/i.test(k)||/deezer\.com/i.test(v)},
@@ -724,6 +737,25 @@ function creerBoutonSvg(svgHtml,label){
  const span=el("span","",{class:"son-svg-wrap"});
  span.innerHTML=svgHtml;
  return span;
+}
+
+function creerIconePlateforme(cle,nom){
+ const src=LOGOS_IMAGES[cle];
+ if(src){
+  const img=el("img","",{
+   src,
+   alt:"",
+   class:"icone-plateforme icone-"+cle,
+   width:"20",
+   height:"20",
+   loading:"lazy"
+  });
+  img.onerror=()=>{
+   if(ICONES_APPS[cle])img.replaceWith(creerBoutonSvg(ICONES_APPS[cle],nom));
+  };
+  return img;
+ }
+ return creerBoutonSvg(ICONES_APPS[cle],nom);
 }
  
 function ouvrirDetailReleased(o){
@@ -798,8 +830,8 @@ function ouvrirDetailReleased(o){
    entete.append(el("span","Écouter sur"),croix);
    menu.append(entete);
    plateformes.forEach(p=>{
-    const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien"});
-    a.append(creerBoutonSvg(ICONES_APPS[p.cle],p.nom),el("span",p.nom));
+   const a=el("a","",{href:p.url,target:"_blank",rel:"noopener",class:"son-plateforme-lien",role:"menuitem"});
+    a.append(creerIconePlateforme(p.cle,p.nom),el("span",p.nom));
     menu.append(a);
    });
    voile.append(menu);
