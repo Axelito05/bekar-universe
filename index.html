@@ -977,7 +977,7 @@ function rendrePageSons(zone){
   if(!parEre.has(ere))parEre.set(ere,[]);
   parEre.get(ere).push(o);
  }
-
+ 
 const ordreManuel = ["Alba", "Plus fort", "Plus fort que l'orage"]; // adapte avec tes vrais noms
 const eresPresentes = [...parEre.keys()];
 
@@ -1252,6 +1252,7 @@ function rendreVisuelsPlanete(zone,items){
 
 // Page globale "Visuels" : groupée par ère, comme "Sons"
 function rendrePageVisuels(zone){
+ zone.classList.add("visuels-page");
  const base=data.Visuels||[];
  if(!base.length){
   zone.append(el("p","Aucun visuel disponible pour le moment."));
@@ -1264,7 +1265,7 @@ function rendrePageVisuels(zone){
   if(!parEre.has(ere))parEre.set(ere,[]);
   parEre.get(ere).push(o);
  }
-
+ 
  ordresEres.forEach((ere,index)=>{
   const theme=themePlaneteEra(ere);
   const bloc=el("section","",{class:"son-ere-section"});
@@ -1281,6 +1282,46 @@ function rendrePageVisuels(zone){
   zone.append(bloc);
  });
 }
+
+function rendrePageVisuels(zone){
+ zone.classList.add("visuels-page");
+ const base=data.Visuels||[];
+ if(!base.length){
+  zone.append(el("p","Aucun visuel disponible pour le moment."));
+  return;
+ }
+
+ const parEre=new Map();
+ const indexParCleNorm=new Map();
+ for(const o of base){
+  const ere=(o.era||"Autres").trim()||"Autres";
+  if(!parEre.has(ere))parEre.set(ere,[]);
+  parEre.get(ere).push(o);
+  const cle=normaliserCle(ere);
+  if(cle&&!indexParCleNorm.has(cle))indexParCleNorm.set(cle,ere);
+ }
+
+ const clesDejaAjoutees=new Set();
+ const ordresEres=[];
+
+ // 1. D'abord les ères dans l'ordre exact de `eres` (comparées sans casse/accents/ponctuation)
+ const listeGalaxie=(typeof eres!=="undefined"&&Array.isArray(eres))?eres:[];
+ for(const e of listeGalaxie){
+  const cle=normaliserCle(e);
+  const ereReelle=indexParCleNorm.get(cle);
+  if(ereReelle&&!clesDejaAjoutees.has(ereReelle)){
+   ordresEres.push(ereReelle);
+   clesDejaAjoutees.add(ereReelle);
+  }
+ }
+
+ // 2. Ensuite les éventuelles ères présentes dans Visuels mais absentes de `eres`
+ for(const ere of parEre.keys()){
+  if(!clesDejaAjoutees.has(ere)){
+   ordresEres.push(ere);
+   clesDejaAjoutees.add(ere);
+  }
+ }
  
  function afficher(){
  const [vue,arg]=decodeURIComponent(location.hash.slice(1)||"galaxie").split("/");
