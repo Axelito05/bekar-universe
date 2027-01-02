@@ -1939,17 +1939,77 @@ function ouvrirDetailCertification(o){
  maj();
 }
 
-function dateMedia(o){
- const cle=Object.keys(o).find(k=>/date|parution|publication|sortie/i.test(k)&&o[k]);
- if(!cle)return null;
- const v=o[cle].toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"");
- let m=v.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
- if(m)return Date.UTC(m[3].length==2?2000+Number(m[3]):Number(m[3]),m[2]-1,m[1]);
- const mois=["janv","fevr","mars","avr","mai","juin","juil","aout","sept","oct","nov","dec"];
- m=v.match(new RegExp("(\\d{1,2})?(?:er)?\\s*("+mois.join("|")+")[a-z]*\\.?\\s+(\\d{4})"));
- if(m)return Date.UTC(m[3],mois.indexOf(m[2]),m[1]||1);
- m=v.match(/20\d\d/);
- return m?Date.UTC(m[0],0,1):null;
+function parserDateTexte(val) {
+  if (!val) return null;
+  const v = String(val)
+    .replace(/\u00a0/g, " ") // espaces insécables (Google Sheets)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim();
+
+  // 1. Format ISO : YYYY-MM-DD ou YYYY/MM/DD
+  let m = v.match(/\b(20\d{2}|19\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if (m) {
+    const an = Number(m[1]), mois = Number(m[2]), jour = Number(m[3]);
+    if (mois >= 1 && mois <= 12 && jour >= 1 && jour <= 31) {
+      return Date.UTC(an, mois - 1, jour);
+    }
+  }
+
+  // 2. Format FR / européen : DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY (année sur 2 ou 4 chiffres)
+  m = v.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
+  if (m) {
+    const jour = Number(m[1]), mois = Number(m[2]);
+    const an = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    if (mois >= 1 && mois <= 12 && jour >= 1 && jour <= 31) {
+      return Date.UTC(an, mois - 1, jour);
+    }
+  }
+
+  // 3. Mois en lettres (ex. "31 décembre 2026", "déc. 2026")
+  const moisMap = {
+    janv: 0, janvier: 0,
+    fevr: 1, fevrier: 1,
+    mars: 2,
+    avr: 3, avril: 3,
+    mai: 4,
+    juin: 5,
+    juil: 6, juillet: 6,
+    aout: 7,
+    sept: 8, septembre: 8,
+    oct: 9, octobre: 9,
+    nov: 10, novembre: 10,
+    dec: 11, decembre: 11
+  };
+  m = v.match(/(?:(\d{1,2})(?:er)?\s+)?([a-z]+\.?)\s+(20\d{2}|19\d{2})\b/);
+  if (m) {
+    const cleMois = m[2].replace(/\.$/, "");
+    if (cleMois in moisMap) {
+      const jour = m[1] ? Number(m[1]) : 1;
+      return Date.UTC(Number(m[3]), moisMap[cleMois], jour);
+    }
+  }
+
+  // 4. Année seule en dernier recours
+  m = v.match(/\b(20\d{2}|19\d{2})\b/);
+  return m ? Date.UTC(Number(m[1]), 0, 1) : null;
+}
+
+function dateMedia(o) {
+  const clesDate = Object.keys(o).filter(k =>
+    /date|parution|publication|sortie/i.test(k) && o[k]
+  );
+  if (!clesDate.length) return null;
+
+  let meilleureDate = null;
+  for (const cle of clesDate) {
+    const ts = parserDateTexte(o[cle]);
+    if (ts !== null && (meilleureDate === null || ts > meilleureDate)) {
+      meilleureDate = ts;
+    }
+  }
+  return meilleureDate;
 }
 
 function pageMedias(page){
@@ -1967,11 +2027,15 @@ function pageMedias(page){
  barre.hidden=true;
  const zone=el("div");
 
- const trier=sens=>(a,b)=>{
-  const x=dateMedia(a.o),y=dateMedia(b.o);
-  if(x===null||y===null)return (x===null)-(y===null);
-  return sens*(x-y);
- };
+ const trier = sens => (a, b) => {
+  const x = dateMedia(a.o);
+  const y = dateMedia(b.o);
+  if (x === null && y === null) return a.idx - b.idx;
+  if (x === null) return 1;
+  if (y === null) return -1;
+  if (x !== y) return sens * (x - y);
+  return a.idx - b.idx;
+};
  const grille=items=>{
   const g=el("div","",{class:"medias-grid"});
   items.forEach(({o,c})=>g.append(tuileMedia(o,c,true,themePlaneteEra(o.era))));
@@ -1981,7 +2045,10 @@ function pageMedias(page){
  const maj=()=>{
   [...barre.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tri===tri)));
   zone.replaceChildren();
-  const items=cases.filter(x=>x.inp.checked).flatMap(({nom})=>(data[nom]||[]).filter(o=>!estTikTok(o)).map(o=>({o,c:nom})));
+  const items = cases
+  .filter(x => x.inp.checked)
+  .flatMap(({ nom }) => (data[nom] || []).filter(o => !estTikTok(o)).map(o => ({ o, c: nom })))
+  .map((entry, idx) => ({ ...entry, idx }));
   if(!items.length){zone.append(el("p","Rien à afficher ici pour le moment."));return}
   if(tri!=="projet"){zone.append(grille(items.sort(trier(tri==="recent"?-1:1))));return}
 
