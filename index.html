@@ -1999,7 +1999,7 @@ function pageMedias(page){
  });
  ouvrir.onclick=()=>{
   barre.hidden=!barre.hidden;
-  ouvrir.textContent="Filtrer "+(barre.hidden?"▾":"▴");
+  ouvrir.textContent="Trier "+(barre.hidden?"▾":"▴");
   ouvrir.setAttribute("aria-expanded",String(!barre.hidden));
  };
  cases.forEach(x=>x.inp.onchange=maj);
